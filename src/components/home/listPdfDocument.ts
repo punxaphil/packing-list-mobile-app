@@ -1,24 +1,13 @@
 import i18next from "i18next";
-import type { Content, TDocumentDefinitions } from "pdfmake/interfaces";
-import { parseItemUrl } from "~/services/itemUrl.ts";
+import type { TDocumentDefinitions } from "pdfmake/interfaces";
 import { sortEntities, UNCATEGORIZED } from "~/services/utils.ts";
 import type { NamedEntity } from "~/types/NamedEntity.ts";
 import type { PackItem } from "~/types/PackItem.ts";
 import { buildSections } from "./itemsSectionHelpers.ts";
-
-const CHECKBOX_SIZE = 9;
-
-function checklistRow({ name, url }: PackItem): Content {
-  const link = parseItemUrl(url);
-  return {
-    columnGap: 6,
-    margin: [0, 0, 0, 4],
-    columns: [
-      { width: CHECKBOX_SIZE, canvas: [{ type: "rect", x: 0, y: 2, w: CHECKBOX_SIZE, h: CHECKBOX_SIZE }] },
-      { text: name, ...(link && { link, decoration: "underline" }) },
-    ],
-  };
-}
+import { buildItemCategoryColors } from "./listColors.ts";
+import type { ListPdfImages } from "./listPdfImages.ts";
+import { pdfCategory, pdfTitle } from "./listPdfLayout.ts";
+import { homeColors } from "./theme.ts";
 
 function sectionsForPdf(items: PackItem[], categories: NamedEntity[]) {
   const categoryIds = new Set(categories.map(({ id }) => id));
@@ -29,16 +18,23 @@ function sectionsForPdf(items: PackItem[], categories: NamedEntity[]) {
   return buildSections(ordered, categories, false).filter((section) => section.items.length > 0);
 }
 
-export function buildListPdf(name: string, items: PackItem[], categories: NamedEntity[]): TDocumentDefinitions {
+export function buildListPdf(
+  list: NamedEntity,
+  items: PackItem[],
+  categories: NamedEntity[],
+  images: ListPdfImages = {}
+): TDocumentDefinitions {
+  const sections = sectionsForPdf(items, categories);
+  const colors = buildItemCategoryColors(sections.map(({ category }) => category));
   return {
-    info: { title: name },
+    info: { title: list.name },
+    defaultStyle: { color: homeColors.text },
     pageSize: "A4",
     content: [
-      { text: name, fontSize: 22, bold: true, margin: [0, 0, 0, 12] },
-      ...sectionsForPdf(items, categories).flatMap(({ category, items }) => [
-        { text: category.name, fontSize: 14, bold: true, margin: [0, 8, 0, 5] } satisfies Content,
-        ...items.map(checklistRow),
-      ]),
+      pdfTitle(list.name, images.list?.get(list.id)),
+      ...sections.map(({ category, items }) =>
+        pdfCategory(category.name, items, colors[category.id], images.categories?.get(category.id), images.items)
+      ),
       ...(items.length ? [] : [{ text: i18next.t("listShare.empty") }]),
     ],
   };

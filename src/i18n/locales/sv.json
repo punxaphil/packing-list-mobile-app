@@ -412,6 +412,7 @@
     "downloadPdf": "Ladda ned PDF",
     "preparing": "Förbereder din PDF…",
     "prepareFailed": "Det gick inte att förbereda PDF-filen.",
+    "missingImages": "Vissa bilder kunde inte tas med i PDF-filen.",
     "shareFailed": "Det gick inte att dela PDF-filen. Du kan ladda ned den i stället.",
     "empty": "Listan är tom."
   },

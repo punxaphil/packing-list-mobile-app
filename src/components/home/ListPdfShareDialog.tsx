@@ -3,8 +3,9 @@ import { useTranslation } from "react-i18next";
 import { useSpace } from "~/providers/SpaceContext.ts";
 import { Button } from "../shared/Button.tsx";
 import { DialogShell, DialogSingleAction } from "../shared/DialogShell.tsx";
+import { prepareListPdfImages } from "./listPdfImages.ts";
 
-type PdfState = { status: "loading" | "error" } | { status: "ready"; file: File; url: string };
+type PdfState = { status: "loading" | "error" } | { status: "ready"; file: File; url: string; missingImages: boolean };
 
 function useListPdf(listId: string) {
   const { writeDb } = useSpace();
@@ -21,10 +22,17 @@ function useListPdf(listId: string) {
       ]);
       if (!list) throw new Error("Packing list not found");
       if (cancelled) return;
-      const file = await createListPdfFile(list, items, categories);
+      const sources = await writeDb.getImagesForEntities([
+        listId,
+        ...items.flatMap(({ id, category }) => [id, category]),
+      ]);
+      if (cancelled) return;
+      const { images, missingImages } = await prepareListPdfImages(listId, items, sources);
+      if (cancelled) return;
+      const file = await createListPdfFile(list, items, categories, images);
       if (cancelled) return;
       url = URL.createObjectURL(file);
-      setState({ status: "ready", file, url });
+      setState({ status: "ready", file, url, missingImages });
     };
     void prepare().catch((error: unknown) => {
       if (cancelled) return;
@@ -84,6 +92,7 @@ export function ListPdfShareDialog({ listId, onClose }: { listId: string; onClos
     >
       {state.status === "loading" && <p role="status">{t("listShare.preparing")}</p>}
       {state.status === "error" && <p role="alert">{t("listShare.prepareFailed")}</p>}
+      {state.status === "ready" && state.missingImages && <p role="status">{t("listShare.missingImages")}</p>}
       {state.status === "ready" && <PdfActions file={state.file} url={state.url} />}
     </DialogShell>
   );

@@ -18,6 +18,7 @@ import {
 } from "firebase/firestore";
 import { ArrayError } from "~/types/ArrayError.ts";
 import { DuplicateNameError } from "~/types/DuplicateNameError.ts";
+import type { Image } from "~/types/Image.ts";
 import { MemberPackItem } from "~/types/MemberPackItem.ts";
 import { NamedEntity } from "~/types/NamedEntity.ts";
 import { PackItem } from "~/types/PackItem.ts";
@@ -33,6 +34,7 @@ const MEMBERS_KEY = "members";
 const PACK_ITEMS_KEY = "packItems";
 const IMAGES_KEY = "images";
 const PACKING_LISTS_KEY = "packingLists";
+const FIRESTORE_IN_LIMIT = 30;
 
 function fromQueryResult<K>(res: QuerySnapshot) {
   return res.docs.map((d: QueryDocumentSnapshot) => ({
@@ -369,6 +371,16 @@ export function createWriteDb(spaceId: string, actor?: ChangeActor) {
     },
     async getCategories() {
       return fromQueryResult<NamedEntity>(await getDocs(spaceColl(spaceId, CATEGORIES_KEY)));
+    },
+    async getImagesForEntities(entityIds: string[]) {
+      const ids = [...new Set(entityIds.filter(Boolean))];
+      const batches = Array.from({ length: Math.ceil(ids.length / FIRESTORE_IN_LIMIT) }, (_, index) =>
+        ids.slice(index * FIRESTORE_IN_LIMIT, (index + 1) * FIRESTORE_IN_LIMIT)
+      );
+      const snapshots = await Promise.all(
+        batches.map((batch) => getDocs(query(spaceColl(spaceId, IMAGES_KEY), where("typeId", "in", batch))))
+      );
+      return snapshots.flatMap(fromQueryResult<Image>);
     },
     async updatePackingList(packingList: NamedEntity) {
       await assertUniqueEntityName(spaceId, PACKING_LISTS_KEY, packingList.name, packingList.id);
