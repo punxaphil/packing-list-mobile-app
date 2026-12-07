@@ -405,6 +405,16 @@
     "item": "item",
     "items": "items"
   },
+  "listShare": {
+    "title": "Share list",
+    "sharePdf": "Share PDF",
+    "downloadPdf": "Download PDF",
+    "preparing": "Preparing your PDF…",
+    "prepareFailed": "Could not prepare the PDF.",
+    "missingImages": "Some images could not be included in the PDF.",
+    "shareFailed": "Could not share the PDF. You can download it instead.",
+    "empty": "This list has no items."
+  },
   "list": {
     "createList": "Create list...",
     "archivedPlural": "Archived",
