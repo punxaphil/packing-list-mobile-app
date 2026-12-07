@@ -1,83 +1,70 @@
-import type { Column, Content, ContentTable, CustomTableLayout, TableCell } from "pdfmake/interfaces";
+import type { ContentTable, TableCell } from "pdfmake/interfaces";
 import { parseItemUrl } from "~/services/itemUrl.ts";
 import type { PackItem } from "~/types/PackItem.ts";
-import { CHECKBOX_SIZE, homeColors, homeRadius, homeSpacing } from "./theme.ts";
+import { BODY_TINT, CARD_GUTTER, cardEdge, edgeToEdge, px } from "./listPdfCard.ts";
+import { CARD_GAP, itemLabel, rowLabel } from "./listPdfContent.ts";
+import { homeSpacing } from "./theme.ts";
 
-const px = (size: number) => size * 0.75;
-const THUMBNAIL_SIZE = px(homeSpacing.lg);
-const BOX_SIZE = px(CHECKBOX_SIZE);
-const ROW_GAP = px(homeSpacing.sm);
-const ROW_PADDING = px(homeSpacing.xs);
-const BORDER_WIDTH = 0.75;
-const CATEGORY_BODY_TINT = 0.35;
-const checklistBox = (): Column => ({
-  margin: [0, 2, 0, 0],
-  width: BOX_SIZE,
-  canvas: [
-    {
-      type: "rect",
-      x: 0,
-      y: 0,
-      w: BOX_SIZE,
-      h: BOX_SIZE,
-      r: px(homeRadius / 3),
-      lineWidth: BORDER_WIDTH,
-      lineColor: homeColors.border,
-      color: homeColors.surface,
+const ROW_INSET = px(homeSpacing.lg / 2);
+const HEADING_PADDING = px(homeSpacing.sm);
+const ITEM_PADDING = px(homeSpacing.sm / 2 + homeSpacing.xs / 2);
+
+function categoryHeading(title: string, color: string, image?: string): ContentTable {
+  const label = rowLabel({ text: title, bold: true, fontSize: px(18), margin: [0, 1, 0, 0] }, image);
+  return {
+    layout: edgeToEdge,
+    table: {
+      widths: ["*"],
+      body: [
+        [
+          {
+            stack: [label],
+            fillColor: color,
+            margin: [ROW_INSET, 0, ROW_INSET, HEADING_PADDING],
+          },
+        ],
+      ],
     },
-  ],
-});
+  };
+}
 
-const thumbnail = (image: string, size: number): Content => ({ image, width: size, height: size });
-
-export const pdfTitle = (name: string, image?: string): Content => ({
-  columnGap: ROW_GAP,
-  margin: [0, 0, 0, px(homeSpacing.md)],
-  columns: [...(image ? [thumbnail(image, px(homeSpacing.lg * 2))] : []), { text: name, fontSize: 20, bold: true }],
-});
-
-function sectionHeader(title: string, color: string, image?: string): TableCell {
-  return {
-    fillColor: color,
-    columnGap: ROW_GAP,
-    border: [true, true, true, false],
-    columns: [
-      checklistBox(),
-      ...(image ? [thumbnail(image, THUMBNAIL_SIZE)] : []),
+function itemRow(item: PackItem, color: string, image?: string): ContentTable {
+  const link = parseItemUrl(item.url) ?? undefined;
+  const gutter = (): TableCell => ({ text: "", fillColor: color });
+  const body: TableCell[][] = [
+    [
+      gutter(),
       {
-        text: title,
-        fontSize: 14,
-        bold: true,
+        stack: [itemLabel(item.name, image, link)],
+        fillColor: color,
+        fillOpacity: BODY_TINT,
+        margin: [ROW_INSET, ITEM_PADDING, ROW_INSET, ITEM_PADDING],
       },
+      gutter(),
     ],
-  };
+  ];
+  return { layout: edgeToEdge, table: { widths: [CARD_GUTTER, "*", CARD_GUTTER], body } };
 }
 
-function sectionItem(item: PackItem, color: string, last: boolean, image?: string): TableCell {
-  const link = parseItemUrl(item.url);
-  return {
-    fillColor: color,
-    fillOpacity: CATEGORY_BODY_TINT,
-    border: [true, false, true, last],
-    columnGap: ROW_GAP,
-    columns: [
-      checklistBox(),
-      ...(image ? [thumbnail(image, THUMBNAIL_SIZE)] : []),
-      { text: item.name, fontSize: 12, ...(link && { link, decoration: "underline" }) },
-    ],
-  };
+function cardRows(
+  title: string,
+  items: PackItem[],
+  color: string,
+  image?: string,
+  itemImages?: ReadonlyMap<string, string>
+): TableCell[][] {
+  return [
+    [{ stack: [cardEdge(color, "top"), categoryHeading(title, color, image), cardEdge(color, "top", true)] }],
+    ...items.map((item, index) => [
+      {
+        stack: [
+          itemRow(item, color, itemImages?.get(item.id)),
+          ...(index === items.length - 1 ? [cardEdge(color, "bottom", true), cardEdge(color, "bottom")] : []),
+        ],
+      },
+    ]),
+  ];
 }
-
-const categoryLayout: CustomTableLayout = {
-  hLineWidth: () => BORDER_WIDTH,
-  vLineWidth: () => BORDER_WIDTH,
-  hLineColor: () => homeColors.border,
-  vLineColor: () => homeColors.border,
-  paddingLeft: () => ROW_GAP,
-  paddingRight: () => ROW_GAP,
-  paddingTop: () => ROW_PADDING,
-  paddingBottom: () => ROW_PADDING,
-};
 
 export function pdfCategory(
   title: string,
@@ -86,13 +73,15 @@ export function pdfCategory(
   image?: string,
   itemImages?: ReadonlyMap<string, string>
 ): ContentTable {
-  const body = [
-    [sectionHeader(title, color, image)],
-    ...items.map((item, index) => [sectionItem(item, color, index === items.length - 1, itemImages?.get(item.id))]),
-  ];
   return {
-    margin: [0, 0, 0, ROW_GAP],
-    layout: categoryLayout,
-    table: { widths: ["*"], headerRows: 1, keepWithHeaderRows: 1, body },
+    layout: edgeToEdge,
+    margin: [0, 0, 0, CARD_GAP],
+    table: {
+      widths: ["*"],
+      headerRows: 1,
+      keepWithHeaderRows: 1,
+      dontBreakRows: true,
+      body: cardRows(title, items, color, image, itemImages),
+    },
   };
 }

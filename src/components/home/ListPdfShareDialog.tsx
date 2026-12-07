@@ -6,11 +6,12 @@ import { DialogShell, DialogSingleAction } from "../shared/DialogShell.tsx";
 import { prepareListPdfImages } from "./listPdfImages.ts";
 
 type PdfState = { status: "loading" | "error" } | { status: "ready"; file: File; url: string; missingImages: boolean };
-
 function useListPdf(listId: string) {
-  const { writeDb } = useSpace();
+  const { writeDb, profile } = useSpace();
+  const avatarUrl = profile?.imageUrl;
   const [state, setState] = useState<PdfState>({ status: "loading" });
   useEffect(() => {
+    setState({ status: "loading" });
     let cancelled = false;
     let url: string | undefined;
     const prepare = async () => {
@@ -27,7 +28,7 @@ function useListPdf(listId: string) {
         ...items.flatMap(({ id, category }) => [id, category]),
       ]);
       if (cancelled) return;
-      const { images, missingImages } = await prepareListPdfImages(listId, items, sources);
+      const { images, missingImages } = await prepareListPdfImages(listId, items, sources, avatarUrl);
       if (cancelled) return;
       const file = await createListPdfFile(list, items, categories, images);
       if (cancelled) return;
@@ -43,7 +44,7 @@ function useListPdf(listId: string) {
       cancelled = true;
       if (url) URL.revokeObjectURL(url);
     };
-  }, [listId, writeDb]);
+  }, [listId, writeDb, avatarUrl]);
   return state;
 }
 

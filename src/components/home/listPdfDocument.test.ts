@@ -20,34 +20,22 @@ const item = (name: string, rank: number, url?: string): PackItem => ({
 });
 
 describe("packing list PDF", () => {
-  it("includes ordered rows with empty boxes, and links only to safe web URLs", () => {
+  it("includes ordered rows with empty boxes, inset card edges, and safe link icons", () => {
     const doc = buildListPdf(
       list,
       [item("Boots", 1, "javascript:void(0)"), item("Water", 2, "https://example.org/water")],
       [category],
       { items: new Map([["Water", thumbnail]]) }
     );
-    expect(doc.content).toEqual([
-      expect.objectContaining({ columns: [expect.objectContaining({ text: list.name })] }),
-      expect.objectContaining({
-        table: expect.objectContaining({
-          headerRows: 1,
-          body: [
-            [expect.objectContaining({ fillColor: buildItemCategoryColors([category])[category.id] })],
-            [
-              expect.objectContaining({
-                columns: [
-                  expect.objectContaining({ canvas: [expect.objectContaining({ type: "rect" })] }),
-                  expect.objectContaining({ image: thumbnail }),
-                  expect.objectContaining({ text: "Water", link: "https://example.org/water" }),
-                ],
-              }),
-            ],
-            [expect.objectContaining({ columns: [expect.any(Object), { text: "Boots", fontSize: 12 }] })],
-          ],
-        }),
-      }),
-    ]);
+    const layout = JSON.stringify(doc.content);
+    expect(layout).toContain(`"text":"${list.name}","alignment":"center"`);
+    expect(layout).toContain(`"fillColor":"${buildItemCategoryColors([category])[category.id]}"`);
+    expect(layout).toContain("fill-opacity");
+    expect(layout).toContain('"type":"rect"');
+    expect(layout).toContain(`"image":"${thumbnail}"`);
+    expect(layout).toContain('"link":"https://example.org/water"');
+    expect(layout).not.toContain("javascript:");
+    expect(layout.indexOf('"text":"Water"')).toBeLessThan(layout.indexOf('"text":"Boots"'));
   });
 
   it("generates a PDF file with a clickable item link and no private metadata", async () => {
@@ -62,6 +50,21 @@ describe("packing list PDF", () => {
     expect(pdf).toContain("/Subtype /Image");
     expect(pdf).not.toContain("Private notes");
     expect(pdf).not.toContain("private-assignee");
+  });
+
+  it("puts the optional avatar to the right of the centered list title", () => {
+    const doc = buildListPdf(list, [], [], { avatar: thumbnail });
+    expect(doc.content).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          columns: [
+            expect.objectContaining({ text: "" }),
+            expect.objectContaining({ text: list.name, alignment: "center" }),
+            expect.objectContaining({ image: thumbnail }),
+          ],
+        }),
+      ])
+    );
   });
 
   it("keeps long checklists paginated and preserves links on later pages", async () => {

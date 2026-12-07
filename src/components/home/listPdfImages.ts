@@ -4,7 +4,7 @@ import type { Image } from "~/types/Image.ts";
 import type { PackItem } from "~/types/PackItem.ts";
 
 type ImageGroup = "list" | "categories" | "items";
-export type ListPdfImages = Partial<Record<ImageGroup, ReadonlyMap<string, string>>>;
+export type ListPdfImages = Partial<Record<ImageGroup, ReadonlyMap<string, string>>> & { avatar?: string };
 
 const IMAGE_GROUPS = new Map<string, ImageGroup>([
   ["packinglist", "list"],
@@ -29,17 +29,17 @@ async function decodePhoto(url: string) {
   return image;
 }
 
-function drawPhoto(ctx: CanvasRenderingContext2D, image: HTMLImageElement) {
+function drawPhoto(ctx: CanvasRenderingContext2D, image: HTMLImageElement, round: boolean) {
   const size = Math.min(image.naturalWidth, image.naturalHeight);
   const x = (image.naturalWidth - size) / 2;
   const y = (image.naturalHeight - size) / 2;
   ctx.beginPath();
-  ctx.roundRect(0, 0, THUMBNAIL_PIXELS, THUMBNAIL_PIXELS, THUMBNAIL_RADIUS);
+  ctx.roundRect(0, 0, THUMBNAIL_PIXELS, THUMBNAIL_PIXELS, round ? THUMBNAIL_PIXELS / 2 : THUMBNAIL_RADIUS);
   ctx.clip();
   ctx.drawImage(image, x, y, size, size, 0, 0, THUMBNAIL_PIXELS, THUMBNAIL_PIXELS);
 }
 
-async function thumbnail(url: string) {
+async function thumbnail(url: string, round: boolean) {
   const canvas = document.createElement("canvas");
   canvas.width = canvas.height = THUMBNAIL_PIXELS;
   const ctx = canvas.getContext("2d");
@@ -50,34 +50,44 @@ async function thumbnail(url: string) {
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.fillText(emoji, THUMBNAIL_PIXELS / 2, THUMBNAIL_PIXELS / 2, THUMBNAIL_PIXELS);
-  } else drawPhoto(ctx, await decodePhoto(url));
+  } else drawPhoto(ctx, await decodePhoto(url), round);
   return canvas.toDataURL("image/png");
 }
 
-export async function prepareListPdfImages(listId: string, items: PackItem[], images: Image[]) {
+export async function prepareListPdfImages(listId: string, items: PackItem[], images: Image[], avatarUrl?: string) {
   const ids = {
     list: new Set([listId]),
     categories: new Set(items.map(({ category }) => category).filter(Boolean)),
     items: new Set(items.map(({ id }) => id)),
   };
-  const groups = {
+  const imageGroups = {
     list: new Map<string, string>(),
     categories: new Map<string, string>(),
     items: new Map<string, string>(),
   };
+  const groups: ListPdfImages = { ...imageGroups };
   const pending = new Map<string, Promise<string>>();
   const selected = new Set<string>();
-  const results = await Promise.allSettled(
-    images.flatMap(({ type, typeId, url }) => {
+  const results = await Promise.allSettled([
+    ...(avatarUrl
+      ? [
+          thumbnail(avatarUrl, true).then((avatar) => {
+            groups.avatar = avatar;
+          }),
+        ]
+      : []),
+    ...images.flatMap(({ type, typeId, url }) => {
       const group = IMAGE_GROUPS.get(type.toLowerCase());
       const key = `${group}:${typeId}`;
       if (!group || !ids[group].has(typeId) || selected.has(key)) return [];
       selected.add(key);
-      const image = pending.get(url) ?? thumbnail(url);
-      pending.set(url, image);
-      return [image.then((data) => groups[group].set(typeId, data))];
-    })
-  );
+      const round = group === "list";
+      const thumbnailKey = `${round}:${url}`;
+      const image = pending.get(thumbnailKey) ?? thumbnail(url, round);
+      pending.set(thumbnailKey, image);
+      return [image.then((data) => imageGroups[group].set(typeId, data))];
+    }),
+  ]);
   const failures = results.filter((result) => result.status === "rejected");
   for (const { reason } of failures) console.warn("Could not embed a packing list PDF image", reason);
   return { images: groups, missingImages: failures.length > 0 };
