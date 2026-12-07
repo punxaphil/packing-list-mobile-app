@@ -24,7 +24,6 @@ import { PackItem } from "~/types/PackItem.ts";
 import { createBulkPackItemOperations } from "./bulkPackItems.ts";
 import { type ChangeActor, logItemAdded, logItemDeleted, logItemImage, logItemUpdated } from "./changeLog.ts";
 import { firestore } from "./firebase.ts";
-import { listShareRef } from "./listShare.ts";
 import { getPackItemChecked, normalizePackItem, withPackItemMembers } from "./packItemState.ts";
 import { sortEntities } from "./utils.ts";
 
@@ -368,13 +367,15 @@ export function createWriteDb(spaceId: string, actor?: ChangeActor) {
       const res = await getDoc(spaceDoc(spaceId, PACKING_LISTS_KEY, id));
       return res.exists() ? ({ ...res.data(), id: res.id } as NamedEntity) : undefined;
     },
+    async getCategories() {
+      return fromQueryResult<NamedEntity>(await getDocs(spaceColl(spaceId, CATEGORIES_KEY)));
+    },
     async updatePackingList(packingList: NamedEntity) {
       await assertUniqueEntityName(spaceId, PACKING_LISTS_KEY, packingList.name, packingList.id);
       return update(spaceId, PACKING_LISTS_KEY, packingList.id, packingList);
     },
     deletePackingListBatch(id: string, batch: WriteBatch) {
       batch.delete(spaceDoc(spaceId, PACKING_LISTS_KEY, id));
-      batch.delete(listShareRef(spaceId, id));
     },
     addPackingListBatch(name: string, batch: WriteBatch, rank: number) {
       return addBatch(spaceId, PACKING_LISTS_KEY, batch, { name, rank });

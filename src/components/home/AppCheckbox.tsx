@@ -6,7 +6,7 @@ type AppCheckboxProps = {
   checked: boolean;
   label: string;
   id?: string;
-  onToggle?: () => void;
+  onToggle: () => void;
   disabled?: boolean;
   indeterminate?: boolean;
   size?: number;
@@ -51,7 +51,7 @@ export const AppCheckbox = ({
       type="checkbox"
       checked={checked}
       aria-label={label}
-      disabled={disabled || !onToggle}
+      disabled={disabled}
       onClick={(event) => event.stopPropagation()}
       onChange={onToggle}
       style={theme}

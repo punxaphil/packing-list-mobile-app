@@ -1,3 +1,4 @@
+import i18next from "i18next";
 import { CATEGORY_COPY } from "../shared/entityStyles.ts";
 import { listCopy } from "./listCopy.ts";
 import type { ListActions } from "./listSectionState.ts";
@@ -10,7 +11,7 @@ type MenuOptions = {
   showDeleteConfirm: () => void;
   showUncheckConfirm: () => void;
   showRename: () => void;
-  shareItem: ActionSheetItem;
+  showShare: () => void;
   showImageMenuAction?: boolean;
   handleImageAction: () => void;
   hasImage: boolean;
@@ -23,7 +24,7 @@ export const buildListCardMenuItems = ({
   showDeleteConfirm,
   showUncheckConfirm,
   showRename,
-  shareItem,
+  showShare,
   showImageMenuAction,
   handleImageAction,
   hasImage,
@@ -31,7 +32,7 @@ export const buildListCardMenuItems = ({
 }: MenuOptions) => {
   const items: ActionSheetItem[] = [
     { text: listCopy.rename, onPress: showRename },
-    shareItem,
+    { text: i18next.t("listShare.title"), onPress: showShare },
     { text: listCopy.copy, onPress: () => void actions.onCopy(list) },
   ];
   if (showImageMenuAction)

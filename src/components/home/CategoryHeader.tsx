@@ -11,22 +11,14 @@ import { CHECKBOX_SIZE, homeColors } from "./theme.ts";
 import "./categoryHeader.css";
 
 type CategoryHeaderProps = {
-  section: {
-    title: string;
-    category: Pick<SectionGroup["category"], "id">;
-    items: Pick<SectionGroup["items"][number], "members" | "checked">[];
-  };
+  section: SectionGroup;
   color: string;
   checkboxColor: string;
   imageUrl?: string;
-  isTemplateList?: boolean;
-  pendingToggle?: boolean | null;
-  actions?: CategoryHeaderActions;
-};
-
-type CategoryHeaderActions = {
+  isTemplateList: boolean;
   onAdd: () => void;
   onToggleCategory: (checked: boolean) => void;
+  pendingToggle: boolean | null;
   onSortAlpha: () => void;
   onMoveCategory: () => void;
   onDeleteItems: () => void;
@@ -39,28 +31,31 @@ export const CategoryHeader = ({
   checkboxColor,
   imageUrl,
   isTemplateList,
-  pendingToggle = null,
-  actions,
+  onToggleCategory,
+  onAdd,
+  pendingToggle,
+  onSortAlpha,
+  onMoveCategory,
+  onDeleteItems,
+  onRename,
 }: CategoryHeaderProps) => {
   const allChecked = section.items.every(getPackItemChecked);
   const indeterminate = !allChecked && section.items.some(getPackItemChecked);
   const displayChecked = pendingToggle ?? allChecked;
   const isUncategorized = section.category.id === "";
   const emoji = getEmojiValue(imageUrl);
-  const openMenu = () => {
-    if (!actions) return;
+  const openMenu = () =>
     showActionSheet(
       section.title,
       [
-        ...(isUncategorized ? [] : [{ text: homeCopy.rename, onPress: actions.onRename }]),
-        { text: homeCopy.categoryMenuAddItem, onPress: actions.onAdd },
-        { text: CATEGORY_COPY.changeCategory, onPress: actions.onMoveCategory },
-        { text: homeCopy.categoryMenuSortAlpha, onPress: actions.onSortAlpha },
-        { text: homeCopy.categoryMenuDeleteItems, style: "destructive", onPress: actions.onDeleteItems },
+        ...(isUncategorized ? [] : [{ text: homeCopy.rename, onPress: onRename }]),
+        { text: homeCopy.categoryMenuAddItem, onPress: onAdd },
+        { text: CATEGORY_COPY.changeCategory, onPress: onMoveCategory },
+        { text: homeCopy.categoryMenuSortAlpha, onPress: onSortAlpha },
+        { text: homeCopy.categoryMenuDeleteItems, style: "destructive", onPress: onDeleteItems },
       ],
       { color, imageUrl }
     );
-  };
   return (
     <div
       className="category-header"
@@ -70,7 +65,7 @@ export const CategoryHeader = ({
         checked={displayChecked}
         indeterminate={indeterminate && pendingToggle === null}
         label={section.title}
-        onToggle={actions && (() => actions.onToggleCategory(!displayChecked))}
+        onToggle={() => onToggleCategory(!displayChecked)}
         disabled={isTemplateList || pendingToggle !== null}
         size={CHECKBOX_SIZE}
         checkedColor={checkboxColor}
@@ -80,24 +75,22 @@ export const CategoryHeader = ({
       ) : (
         imageUrl && <img className="category-header-image" src={imageUrl} alt="" />
       )}
-      {isUncategorized || !actions ? (
+      {isUncategorized ? (
         <span className="category-header-title">{section.title}</span>
       ) : (
-        <button type="button" className="category-header-title" onClick={actions.onRename}>
+        <button type="button" className="category-header-title" onClick={onRename}>
           {section.title}
         </button>
       )}
-      {actions && (
-        <button
-          type="button"
-          className="category-header-menu"
-          onClick={openMenu}
-          aria-label={i18next.t("category.menu")}
-          title={i18next.t("category.menu")}
-        >
-          <span className="mdi mdi-dots-vertical" aria-hidden="true" />
-        </button>
-      )}
+      <button
+        type="button"
+        className="category-header-menu"
+        onClick={openMenu}
+        aria-label={i18next.t("category.menu")}
+        title={i18next.t("category.menu")}
+      >
+        <span className="mdi mdi-dots-vertical" aria-hidden="true" />
+      </button>
     </div>
   );
 };

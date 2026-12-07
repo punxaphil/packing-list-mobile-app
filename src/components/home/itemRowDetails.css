@@ -98,10 +98,6 @@
   overflow-wrap: anywhere;
   white-space: normal;
 }
-.item-row-image:not(button),
-.item-row-name:not(button) {
-  cursor: default;
-}
 .item-row-link {
   display: grid;
   flex: none;

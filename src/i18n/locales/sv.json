@@ -408,22 +408,12 @@
   },
   "listShare": {
     "title": "Dela lista",
-    "description": "Alla med länken kan se listan och dess ändringar, inklusive anteckningar, bilder, länkar och namn på tilldelade personer. De kan inte ändra något.",
-    "link": "Delningslänk",
-    "create": "Skapa länk",
-    "copy": "Kopiera länk",
-    "revoke": "Återkalla länk",
-    "copied": "Länken har kopierats",
-    "readOnly": "Delad lista · Skrivskyddad",
-    "due": "Klart senast: {date}",
-    "unavailable": "Den delade listan är inte tillgänglig. Länken kan ha återkallats.",
-    "error": "Det gick inte att läsa in den delade listan. Vi försöker snart igen.",
-    "errors": {
-      "load": "Det gick inte att läsa in delningsinställningarna.",
-      "create": "Det gick inte att skapa länken.",
-      "revoke": "Det gick inte att återkalla länken.",
-      "copy": "Det gick inte att kopiera länken. Markera och kopiera den manuellt."
-    }
+    "sharePdf": "Dela PDF",
+    "downloadPdf": "Ladda ned PDF",
+    "preparing": "Förbereder din PDF…",
+    "prepareFailed": "Det gick inte att förbereda PDF-filen.",
+    "shareFailed": "Det gick inte att dela PDF-filen. Du kan ladda ned den i stället.",
+    "empty": "Listan är tom."
   },
   "list": {
     "createList": "Skapa lista...",

@@ -79,6 +79,6 @@
   white-space: pre-wrap;
   cursor: pointer;
 }
-.items-notes:not(button) {
+.items-notes:disabled {
   cursor: default;
 }

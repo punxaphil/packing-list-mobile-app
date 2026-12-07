@@ -5,12 +5,17 @@ import en from "~/i18n/locales/en.json";
 import { toEmojiValue } from "~/services/mediaValue.ts";
 import { ItemRowDetails } from "./ItemRowDetails.tsx";
 
-const renderRow = (imageUrl?: string, url?: string, readOnly = false) =>
+const renderRow = (imageUrl?: string, url?: string) =>
   renderToStaticMarkup(
     <ItemRowDetails
       item={{
+        id: "socks",
         name: "Socks",
+        checked: false,
         members: [],
+        category: "",
+        packingList: "list",
+        rank: 0,
         url,
       }}
       itemImage={imageUrl ? { id: "image", type: "packItems", typeId: "socks", url: imageUrl } : undefined}
@@ -18,7 +23,9 @@ const renderRow = (imageUrl?: string, url?: string, readOnly = false) =>
       memberNames={new Map()}
       memberImages={[]}
       checkboxColor="black"
-      {...(!readOnly && { onToggleMemberPacked: vi.fn(), onOpenRename: vi.fn(), onOpenImagePicker: vi.fn() })}
+      onToggleMemberPacked={vi.fn()}
+      onOpenRename={vi.fn()}
+      onOpenImagePicker={vi.fn()}
       checked={false}
       wrapItemText={false}
     />
@@ -56,12 +63,4 @@ it("renders an accessible, isolated external link alongside the item image", () 
 
 it.each([undefined, "javascript:void(0)"])("does not render an icon for %s", (url) => {
   expect(renderRow(undefined, url)).not.toContain('class="item-row-link"');
-});
-
-it("renders the same details without edit controls when no actions are provided", () => {
-  const row = renderRow("/socks.png", "https://example.org/socks", true);
-  expect(row).toContain('<span class="item-row-image">');
-  expect(row).toContain('<span class="item-row-name">Socks</span>');
-  expect(row).not.toContain("<button");
-  expect(row).toContain('href="https://example.org/socks"');
 });

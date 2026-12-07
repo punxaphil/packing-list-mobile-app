@@ -19,7 +19,6 @@ import type { Space } from "~/types/Space.ts";
 import type { SpaceInvite } from "~/types/SpaceInvite.ts";
 import type { UserProfile } from "~/types/UserProfile.ts";
 import { firestore, getUserId } from "./firebase.ts";
-import { listShareRef } from "./listShare.ts";
 
 const SPACES = "spaces";
 const USERS = "users";
@@ -219,7 +218,6 @@ export async function moveListToSpace(sourceSpaceId: string, targetSpaceId: stri
     batch.delete(sourceItemRef);
   }
   batch.delete(doc(firestore, SPACES, sourceSpaceId, "packingLists", listId));
-  batch.delete(listShareRef(sourceSpaceId, listId));
   await batch.commit();
 }
 

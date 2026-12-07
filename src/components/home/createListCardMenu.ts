@@ -38,7 +38,7 @@ export const createListCardMenu = (props: ListCardProps, showRename: () => void,
         showDeleteConfirm,
         showUncheckConfirm,
         showRename,
-        shareItem: { text: i18next.t("listShare.title"), onPress: showShare },
+        showShare,
         showImageMenuAction: props.showImageMenuAction,
         handleImageAction: () => props.onImagePress(props.list.id, props.image),
         hasImage: !!props.image,
@@ -47,5 +47,3 @@ export const createListCardMenu = (props: ListCardProps, showRename: () => void,
       header
     );
 };
-
-import i18next from "i18next";

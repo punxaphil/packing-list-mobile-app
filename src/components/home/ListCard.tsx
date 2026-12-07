@@ -1,8 +1,10 @@
+import { useState } from "react";
 import type { Image } from "~/types/Image.ts";
 import type { Space } from "~/types/Space.ts";
 import { createListCardMenu } from "./createListCardMenu.ts";
 import { DragHandle, ListImage, ListMenuButton, PinButton } from "./ListCardControls.tsx";
 import { formatListSummary, ListCardText } from "./ListCardDetails.tsx";
+import { ListPdfShareDialog } from "./ListPdfShareDialog.tsx";
 import { listCardTheme } from "./listCardTheme.ts";
 import { listCopy } from "./listCopy.ts";
 import type { ListActions } from "./listSectionState.ts";
@@ -94,12 +96,7 @@ export const ListCard = (props: ListCardProps) => {
         onSubmitText={rename.submitText}
         onSubmit={rename.submit}
       />
-      {sharing && (
-        <ListShareDialog spaceId={props.currentSpaceId} listId={props.list.id} onClose={() => setSharing(false)} />
-      )}
+      {sharing && <ListPdfShareDialog listId={props.list.id} onClose={() => setSharing(false)} />}
     </div>
   );
 };
-
-import { useState } from "react";
-import { ListShareDialog } from "~/components/sharing/ListShareDialog.tsx";
