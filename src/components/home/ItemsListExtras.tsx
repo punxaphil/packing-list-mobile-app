@@ -54,8 +54,11 @@ export const EmptyItems = ({
 
 export const FilteredEmpty = () => <div className="items-empty items-empty-message">{filterCopy.noMatch}</div>;
 
-export const NotesBanner = ({ notes, onPress }: { notes: string; onPress?: () => void }) => (
-  <button className="items-notes" type="button" onClick={onPress} disabled={!onPress}>
-    {notes}
-  </button>
-);
+export const NotesBanner = ({ notes, onPress }: { notes: string; onPress?: () => void }) =>
+  onPress ? (
+    <button className="items-notes" type="button" onClick={onPress}>
+      {notes}
+    </button>
+  ) : (
+    <div className="items-notes">{notes}</div>
+  );

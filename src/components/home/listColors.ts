@@ -10,7 +10,7 @@ export const buildListColors = (lists: PackingListSummary[]) => {
   return assignOrderedColors(lists, ORDERED_SOFT_PALETTE);
 };
 
-export const buildItemCategoryColors = (categories: NamedEntity[]) => {
+export const buildItemCategoryColors = (categories: Pick<NamedEntity, "id">[]) => {
   return assignOrderedColors(categories, ORDERED_SOFT_PALETTE);
 };
 

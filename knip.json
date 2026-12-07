@@ -1,7 +1,10 @@
 {
   "$schema": "https://unpkg.com/knip@5/schema.json",
-  "ignore": ["scripts/**"],
-  "entry": ["src/**/*.test.{ts,tsx}"],
+  "ignore": ["scripts/**", ".github/modernize/.runtime/**"],
+  "workspaces": {
+    ".": { "entry": ["src/**/*.test.{ts,tsx}"] },
+    "functions": { "entry": ["*.node-test.js"] }
+  },
   "ignoreBinaries": ["lsof", "awk"],
   "ignoreDependencies": ["@babel/core", "@types/hoist-non-react-statics", "@types/lodash", "@types/prop-types"]
 }

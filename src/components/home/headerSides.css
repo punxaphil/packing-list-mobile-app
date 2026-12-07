@@ -41,6 +41,9 @@
   background: var(--header-border);
   color: var(--header-muted);
 }
+.home-header-image-button:not(button) {
+  cursor: default;
+}
 .home-header-avatar {
   background: var(--header-primary);
 }

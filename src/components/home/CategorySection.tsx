@@ -15,6 +15,7 @@ import { AssignMembersModal } from "./AssignMembersModal.tsx";
 import { CategoryHeader } from "./CategoryHeader.tsx";
 import { CategoryItemRow } from "./CategoryItemRow.tsx";
 import { CategoryRenameDialogs, getRenameCategoryError, getRenameItemError } from "./CategoryRenameDialogs.tsx";
+import { CategoryItemsFrame, CategorySectionFrame } from "./CategorySectionFrame.tsx";
 import { CopyToListModal } from "./CopyToListModal.tsx";
 import { commonCopy, homeCopy } from "./copy.ts";
 import { DropIndicator, GhostRow } from "./ItemOrderingOverlay.tsx";
@@ -26,7 +27,7 @@ import { MoveCategoryModal } from "./MoveCategoryModal.tsx";
 import { MemberInitialsMap, MemberNamesMap } from "./memberInitialsUtils.ts";
 import { HOME_COPY } from "./styles.ts";
 import { useToast } from "./Toast.tsx";
-import { homeColors, homeRadius, homeSpacing } from "./theme.ts";
+import { homeColors } from "./theme.ts";
 import { PackingListSummary } from "./types.ts";
 import { DragSnapshot, useDragState } from "./useDragState.ts";
 import { useMeasuredItemRow } from "./useMeasuredItemRow.ts";
@@ -165,32 +166,22 @@ const CategorySectionImpl = (props: CategorySectionProps) => {
   const sectionRef = useMeasuredItemRow(recordSectionLayout);
 
   return (
-    <div
-      ref={sectionRef}
-      style={{
-        position: "relative",
-        display: "flex",
-        flexDirection: "column",
-        gap: homeSpacing.xs,
-        padding: homeSpacing.sm,
-        border: `1px solid ${homeColors.border}`,
-        borderRadius: homeRadius,
-        backgroundColor: props.color,
-      }}
-    >
+    <CategorySectionFrame sectionRef={sectionRef} color={props.color}>
       <CategoryHeader
         section={props.section}
         color={props.color}
         imageUrl={categoryImageUrl}
         checkboxColor={checkboxColor}
         isTemplateList={props.isTemplateList}
-        onAdd={onAdd}
-        onToggleCategory={handleCategoryToggle}
         pendingToggle={pendingToggle}
-        onSortAlpha={() => props.onSortCategoryAlpha(props.section.items)}
-        onMoveCategory={() => setMoveCategoryVisible(true)}
-        onDeleteItems={() => setConfirmDelete(true)}
-        onRename={openRenameCategory}
+        actions={{
+          onAdd,
+          onToggleCategory: handleCategoryToggle,
+          onSortAlpha: () => props.onSortCategoryAlpha(props.section.items),
+          onMoveCategory: () => setMoveCategoryVisible(true),
+          onDeleteItems: () => setConfirmDelete(true),
+          onRename: openRenameCategory,
+        }}
       />
       <CategoryItems
         {...props}
@@ -277,7 +268,7 @@ const CategorySectionImpl = (props: CategorySectionProps) => {
         onCancelCategory={() => setRenameCategoryVisible(false)}
         onSubmitCategory={submitRenameCategory}
       />
-    </div>
+    </CategorySectionFrame>
   );
 };
 
@@ -353,20 +344,7 @@ const CategoryItems = (props: CategoryItemsProps) => {
   );
   const bodyRef = useMeasuredItemRow(recordBodyLayout);
   return (
-    <div
-      ref={bodyRef}
-      style={{
-        position: "relative",
-        display: "flex",
-        flexDirection: columnCount > 1 ? "row" : "column",
-        flexWrap: columnCount > 1 ? "wrap" : "nowrap",
-        rowGap: homeSpacing.xs,
-        columnGap: 0,
-        padding: homeSpacing.xs,
-        borderRadius: homeRadius / 2,
-        backgroundColor: columnCount > 1 ? props.color : homeColors.categoryBody,
-      }}
-    >
+    <CategoryItemsFrame bodyRef={bodyRef} columnCount={columnCount} color={props.color}>
       {items.map((item) => (
         <CategoryItemRow
           key={item.id}
@@ -406,7 +384,7 @@ const CategoryItems = (props: CategoryItemsProps) => {
         <DropIndicator targetId={indicatorTargetId} layouts={props.layouts} below={indicatorBelow} />
       )}
       {columnCount === 1 && <GhostRow items={items} drag={drag.snapshot} layouts={props.layouts} />}
-    </div>
+    </CategoryItemsFrame>
   );
 };
 

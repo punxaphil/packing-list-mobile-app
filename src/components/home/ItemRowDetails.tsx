@@ -9,16 +9,13 @@ import "./itemRowDetails.css";
 
 type DetailsProps = Pick<
   CategoryItemRowProps,
-  | "item"
-  | "itemImage"
-  | "initialsMap"
-  | "memberNames"
-  | "memberImages"
-  | "checkboxColor"
-  | "onToggleMemberPacked"
-  | "onOpenRename"
-  | "onOpenImagePicker"
-> & { checked: boolean; wrapItemText: boolean };
+  "itemImage" | "initialsMap" | "memberNames" | "memberImages" | "checkboxColor"
+> &
+  Partial<Pick<CategoryItemRowProps, "onToggleMemberPacked" | "onOpenRename" | "onOpenImagePicker">> & {
+    item: Pick<CategoryItemRowProps["item"], "name" | "url" | "members">;
+    checked: boolean;
+    wrapItemText: boolean;
+  };
 
 export const ItemRowDetails = ({
   item,
@@ -36,29 +33,30 @@ export const ItemRowDetails = ({
   const emoji = getEmojiValue(itemImage?.url);
   const url = parseItemUrl(item.url);
   const linkLabel = i18next.t("home.openItemUrl", { name: item.name });
+  const ImageControl = onOpenImagePicker ? "button" : "span";
+  const NameControl = onOpenRename ? "button" : "span";
   return (
     <div
       className="item-row-body"
       style={{ "--item-text": homeColors.text, "--item-muted": homeColors.muted } as CSSProperties}
     >
       {itemImage && (
-        <button
-          type="button"
+        <ImageControl
+          type={onOpenImagePicker ? "button" : undefined}
           className="item-row-image"
           onClick={onOpenImagePicker}
-          aria-label={i18next.t("home.viewItemImage", { name: item.name })}
+          aria-label={onOpenImagePicker ? i18next.t("home.viewItemImage", { name: item.name }) : undefined}
         >
           {emoji ?? <img src={itemImage.url} alt="" />}
-        </button>
+        </ImageControl>
       )}
       <div className="item-row-content">
-        <button
-          type="button"
-          onClick={onOpenRename}
+        <NameControl
+          {...(onOpenRename && { type: "button" as const, onClick: onOpenRename })}
           className={`item-row-name${checked ? " item-row-name-checked" : ""}${wrapItemText ? " item-row-name-wrap" : ""}`}
         >
           {item.name}
-        </button>
+        </NameControl>
         <MemberInitials
           item={item}
           initialsMap={initialsMap}
@@ -77,3 +75,5 @@ export const ItemRowDetails = ({
     </div>
   );
 };
+
+import "@mdi/font/css/materialdesignicons.css";

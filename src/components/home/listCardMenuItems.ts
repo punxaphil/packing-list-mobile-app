@@ -10,6 +10,7 @@ type MenuOptions = {
   showDeleteConfirm: () => void;
   showUncheckConfirm: () => void;
   showRename: () => void;
+  shareItem: ActionSheetItem;
   showImageMenuAction?: boolean;
   handleImageAction: () => void;
   hasImage: boolean;
@@ -22,6 +23,7 @@ export const buildListCardMenuItems = ({
   showDeleteConfirm,
   showUncheckConfirm,
   showRename,
+  shareItem,
   showImageMenuAction,
   handleImageAction,
   hasImage,
@@ -29,6 +31,7 @@ export const buildListCardMenuItems = ({
 }: MenuOptions) => {
   const items: ActionSheetItem[] = [
     { text: listCopy.rename, onPress: showRename },
+    shareItem,
     { text: listCopy.copy, onPress: () => void actions.onCopy(list) },
   ];
   if (showImageMenuAction)

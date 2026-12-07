@@ -405,6 +405,25 @@
     "item": "item",
     "items": "items"
   },
+  "listShare": {
+    "title": "Share list",
+    "description": "Anyone with this link can view this live list, including notes, photos, item links, and assigned names. They cannot make changes.",
+    "link": "Share link",
+    "create": "Create link",
+    "copy": "Copy link",
+    "revoke": "Revoke link",
+    "copied": "Link copied",
+    "readOnly": "Shared list · Read only",
+    "due": "Due: {date}",
+    "unavailable": "This shared list is unavailable. The link may have been revoked.",
+    "error": "Could not load this shared list. Trying again shortly.",
+    "errors": {
+      "load": "Could not load sharing settings.",
+      "create": "Could not create the link.",
+      "revoke": "Could not revoke the link.",
+      "copy": "Could not copy the link. Select and copy it manually."
+    }
+  },
   "list": {
     "createList": "Create list...",
     "archivedPlural": "Archived",

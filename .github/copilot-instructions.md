@@ -24,6 +24,7 @@
 - Don't use colored icons, use mdi or similar icon font and style.
 - Don't display placeholder text in empty text fields. Use visible labels where needed and accessibility labels for inputs. Prefill edit and rename fields with their actual existing value.
 - Reuse components. Don't create several versions of a button for instance. Instead create one button component that can be styled via a `variant` prop (e.g. `default`, `primary`, `danger`). Avoid allowing arbitrary styles via props.
+- Read-only and guest views must reuse the existing screen layout, components, and styles. Separate display from editing controls instead of building a parallel look and feel.
 
 # Workflow
 

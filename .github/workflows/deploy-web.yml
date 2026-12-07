@@ -43,6 +43,8 @@ jobs:
       - run: npm ci
       - run: npm run prebuild
       - run: npm run web:build
+      - run: npm --prefix functions test
+      - run: npm ci --prefix functions
       - uses: FirebaseExtended/action-hosting-deploy@v0
         with:
           repoToken: ${{ secrets.GITHUB_TOKEN }}
@@ -50,6 +52,7 @@ jobs:
           channelId: ${{ github.event_name == 'pull_request' && env.PREVIEW_CHANNEL || 'live' }}
           expires: 7d
           projectId: ${{ env.FIREBASE_PROJECT_ID }}
+          firebaseToolsVersion: 15.37.0
 
   undeploy-preview:
     if: >-

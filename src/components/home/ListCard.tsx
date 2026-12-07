@@ -49,7 +49,8 @@ export const ListCard = (props: ListCardProps) => {
   const summary = formatListSummary(props.list);
   const isTemplate = props.list.isTemplate === true;
   const isArchived = props.list.archived === true;
-  const openMenu = createListCardMenu(props, rename.open);
+  const [sharing, setSharing] = useState(false);
+  const openMenu = createListCardMenu(props, rename.open, () => setSharing(true));
   return (
     <div>
       <div
@@ -93,6 +94,12 @@ export const ListCard = (props: ListCardProps) => {
         onSubmitText={rename.submitText}
         onSubmit={rename.submit}
       />
+      {sharing && (
+        <ListShareDialog spaceId={props.currentSpaceId} listId={props.list.id} onClose={() => setSharing(false)} />
+      )}
     </div>
   );
 };
+
+import { useState } from "react";
+import { ListShareDialog } from "~/components/sharing/ListShareDialog.tsx";

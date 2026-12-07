@@ -3,10 +3,10 @@ import { PackItem } from "~/types/PackItem.ts";
 import { AppCheckbox } from "./AppCheckbox.tsx";
 
 type MultiCheckboxProps = {
-  item: PackItem;
+  item: Pick<PackItem, "name" | "members">;
   id?: string;
   disabled?: boolean;
-  onToggle: (checked: boolean) => void;
+  onToggle?: (checked: boolean) => void;
   checkedColor?: string;
   size?: number;
 };
@@ -21,7 +21,7 @@ export const MultiCheckbox = ({ item, id, disabled, onToggle, checkedColor, size
       id={id}
       indeterminate={indeterminate}
       label={item.name}
-      onToggle={() => onToggle(!allChecked)}
+      onToggle={onToggle && (() => onToggle(!allChecked))}
       disabled={disabled}
       size={size}
       checkedColor={checkedColor}

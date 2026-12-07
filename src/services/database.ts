@@ -24,6 +24,7 @@ import { PackItem } from "~/types/PackItem.ts";
 import { createBulkPackItemOperations } from "./bulkPackItems.ts";
 import { type ChangeActor, logItemAdded, logItemDeleted, logItemImage, logItemUpdated } from "./changeLog.ts";
 import { firestore } from "./firebase.ts";
+import { listShareRef } from "./listShare.ts";
 import { getPackItemChecked, normalizePackItem, withPackItemMembers } from "./packItemState.ts";
 import { sortEntities } from "./utils.ts";
 
@@ -373,6 +374,7 @@ export function createWriteDb(spaceId: string, actor?: ChangeActor) {
     },
     deletePackingListBatch(id: string, batch: WriteBatch) {
       batch.delete(spaceDoc(spaceId, PACKING_LISTS_KEY, id));
+      batch.delete(listShareRef(spaceId, id));
     },
     addPackingListBatch(name: string, batch: WriteBatch, rank: number) {
       return addBatch(spaceId, PACKING_LISTS_KEY, batch, { name, rank });

@@ -3,12 +3,12 @@ import { CategorySection } from "./CategorySection.tsx";
 import { homeCopy } from "./copy.ts";
 import type { ItemsListProps } from "./ItemsList.tsx";
 import { EmptyItems, FilteredEmpty, NotesBanner } from "./ItemsListExtras.tsx";
+import { ItemsListFrame } from "./ItemsListFrame.tsx";
 import type { useItemOrdering } from "./itemOrdering.ts";
 import type { buildSections } from "./itemsSectionHelpers.ts";
-import { homeColors, homeSpacing } from "./theme.ts";
+import { homeSpacing } from "./theme.ts";
 import type { useDragState } from "./useDragState.ts";
 import type { useItemsListNavigation } from "./useItemsListNavigation.ts";
-import "./itemsList.css";
 
 type ContentsProps = {
   props: ItemsListProps;
@@ -47,21 +47,7 @@ export const ItemsListContents = ({
     );
   }
   return (
-    <div
-      className="items-list"
-      style={
-        {
-          gap: homeSpacing.xs,
-          paddingTop: homeSpacing.xs,
-          "--items-muted": homeColors.muted,
-          "--items-border": homeColors.border,
-          "--items-surface": homeColors.surface,
-          "--items-text": homeColors.text,
-          "--items-notes-bg": homeColors.primaryLight,
-          "--items-notes-text": homeColors.primaryForeground,
-        } as React.CSSProperties
-      }
-    >
+    <ItemsListFrame>
       {props.notes ? <NotesBanner notes={props.notes} onPress={props.onNotesPress} /> : null}
       {!props.hasItems && <EmptyItems onBrowseKits={props.onBrowseKits} onAddKit={props.onAddKit} />}
       {props.filteredEmpty && <FilteredEmpty />}
@@ -90,6 +76,6 @@ export const ItemsListContents = ({
           </button>
         </div>
       )}
-    </div>
+    </ItemsListFrame>
   );
 };

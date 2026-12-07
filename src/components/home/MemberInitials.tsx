@@ -9,12 +9,12 @@ import { homeColors, homeSpacing } from "./theme.ts";
 import "./memberInitials.css";
 
 type MemberInitialsProps = {
-  item: PackItem;
+  item: Pick<PackItem, "members">;
   initialsMap: MemberInitialsMap;
   memberNames: MemberNamesMap;
   memberImages: Image[];
   checkedColor: string;
-  onToggle: (memberId: string) => void;
+  onToggle?: (memberId: string) => void;
 };
 
 export const MemberInitials = ({
@@ -43,35 +43,38 @@ export const MemberInitials = ({
   const availableWidth = Math.max(0, containerWidth - RESERVED_END_SPACE);
   const maxChars = computeMaxChars(availableWidth, item.members, memberImages);
   const shouldWrap = shouldWrapBadges(availableWidth, item.members, memberImages, maxChars);
+  const Badge = onToggle ? "button" : "span";
 
   return (
     <div
       ref={rowRef}
-      className={`member-initials${shouldWrap ? " member-initials-wrap" : ""}`}
+      className={`member-initials${!onToggle || shouldWrap ? " member-initials-wrap" : ""}`}
       style={{ "--member-gap": `${homeSpacing.sm}px`, "--member-small": `${homeSpacing.xs}px` } as CSSProperties}
     >
       {item.members.map((member) => {
         const fullName = memberNames.get(member.id) ?? initialsMap.get(member.id) ?? "?";
         const imageUrl = memberImages.find((image) => image.typeId === member.id)?.url;
         return (
-          <button
-            type="button"
+          <Badge
+            {...(onToggle && {
+              type: "button" as const,
+              "aria-label": fullName,
+              "aria-pressed": member.checked,
+              onClick: () => onToggle(member.id),
+            })}
             key={member.id}
             className="member-badge"
             title={fullName}
-            aria-label={fullName}
-            aria-pressed={member.checked}
             style={
               {
                 "--member-badge-background": member.checked ? checkedColor : homeColors.border,
                 "--member-badge-text": member.checked ? homeColors.buttonText : homeColors.text,
               } as CSSProperties
             }
-            onClick={() => onToggle(member.id)}
           >
             {getEmojiValue(imageUrl) || (imageUrl && <img src={imageUrl} alt="" className="member-badge-image" />)}
-            <span className="member-badge-label">{truncateName(fullName, maxChars)}</span>
-          </button>
+            <span className="member-badge-label">{onToggle ? truncateName(fullName, maxChars) : fullName}</span>
+          </Badge>
         );
       })}
     </div>
