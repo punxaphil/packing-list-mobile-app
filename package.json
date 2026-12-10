@@ -39,7 +39,7 @@
     "@types/react-dom": "~19.3",
     "@vitejs/plugin-react": "^6.3.1",
     "firebase-admin": "^14.5.0",
-    "knip": "^5.82.1",
+    "knip": "^6.53.0",
     "typescript": "~5.9.2",
     "vite": "^8.4.1",
     "vitest": "^5.1.2"
