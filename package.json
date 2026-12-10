@@ -32,7 +32,7 @@
     "@babel/core": "^8.0.9",
     "@biomejs/biome": "^2.5.15",
     "@types/hoist-non-react-statics": "^3.3.7",
-    "@types/lodash": "^4.17.27",
+    "@types/lodash": "^4.17.28",
     "@types/pdfmake": "^0.3.5",
     "@types/prop-types": "^15.7.15",
     "@types/react": "~19.3.3",
