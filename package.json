@@ -21,7 +21,7 @@
   "dependencies": {
     "@mdi/font": "^7.4.47",
     "firebase": "^13.0.0",
-    "i18next": "^27.2.5",
+    "i18next": "^27.2.11",
     "pdfmake": "^0.3.16",
     "react": "19.3.1",
     "react-dom": "19.3.1",
