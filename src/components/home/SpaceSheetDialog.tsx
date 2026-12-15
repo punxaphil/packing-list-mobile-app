@@ -1,6 +1,7 @@
 import { type CSSProperties, type PropsWithChildren, useEffect, useRef, useSyncExternalStore } from "react";
 import { busyOperation } from "~/services/busyOperation.ts";
 import { spaceCopy } from "./spaceCopy.ts";
+import { ToastProvider } from "./Toast.tsx";
 import { homeColors, homeSpacing } from "./theme.ts";
 import "./spaceSheetDialog.css";
 
@@ -44,7 +45,7 @@ export const SpaceSheetDialog = ({ visible, onClose, children }: Props) => {
         if (event.target === event.currentTarget) onClose();
       }}
     >
-      {children}
+      <ToastProvider>{children}</ToastProvider>
     </dialog>
   );
 };

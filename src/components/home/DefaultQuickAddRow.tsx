@@ -4,7 +4,7 @@ import { commonCopy, homeCopy } from "./copy.ts";
 import type { AddItemDialogState } from "./ItemsPanel.tsx";
 import { listCopy } from "./listCopy.ts";
 import { QuickRowIconButton } from "./QuickRowIconButton.tsx";
-import { spaceCopy } from "./spaceCopy.ts";
+import { ReadonlyIcon } from "./ReadonlyIcon.tsx";
 import { HOME_COPY } from "./styles.ts";
 import { homeColors, homeSpacing } from "./theme.ts";
 import type { FilterDialogState } from "./useFilterDialog.ts";
@@ -48,9 +48,7 @@ export const DefaultQuickAddRow = ({
           {HOME_COPY.addItemQuick}
         </button>
       ) : (
-        <span className="quick-add-trigger" style={{ color: homeColors.muted }}>
-          {spaceCopy.roleReadOnly}
-        </span>
+        <ReadonlyIcon />
       )}
       <div className="quick-search-actions" style={{ gap: homeSpacing.xs }}>
         {canEdit && <QuickRowIconButton name="undo" label={commonCopy.undo} onPress={onUndo} disabled={!canUndo} />}

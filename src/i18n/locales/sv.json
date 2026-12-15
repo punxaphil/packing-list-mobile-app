@@ -136,8 +136,8 @@
     "invitePrompt": "Bjud in någon till detta space",
     "inviteConfirm": "Skicka",
     "inviteSent": "Inbjudan skickad!",
-    "roleCanEdit": "Får ändra",
-    "roleReadOnly": "Bara läsa"
+    "roleReadOnly": "Bara läsa",
+    "readOnlyAccess": "Endast läsrättigheter"
   },
   "spaceMgmt": {
     "owner": "Ägare",

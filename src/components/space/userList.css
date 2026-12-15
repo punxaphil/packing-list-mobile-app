@@ -57,12 +57,3 @@
 .space-user-empty {
   font-size: 14px;
 }
-.space-user-role {
-  flex: none;
-  padding: 2px 8px;
-  border: 1px solid;
-  border-radius: 999px;
-  font-size: 12px;
-  font-weight: 600;
-  white-space: nowrap;
-}

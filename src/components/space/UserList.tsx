@@ -1,5 +1,4 @@
 import { showActionSheet } from "../home/showActionSheet.ts";
-import { spaceCopy } from "../home/spaceCopy.ts";
 import { homeColors, homeSpacing } from "../home/theme.ts";
 import { SPACE_MGMT_COPY } from "./spaceMgmtCopy.ts";
 import { UserRow } from "./UserRow.tsx";
@@ -45,11 +44,7 @@ export const UserList = ({
             <UserRow
               key={email}
               email={email}
-              roleLabel={
-                (readonlyEmails ?? []).some((value) => value.toLowerCase() === email.toLowerCase())
-                  ? spaceCopy.roleReadOnly
-                  : spaceCopy.roleCanEdit
-              }
+              isReadonly={(readonlyEmails ?? []).some((value) => value.toLowerCase() === email.toLowerCase())}
               isSelf={email.toLowerCase() === currentEmail.toLowerCase()}
               imageUrl={imagesByEmail[email.toLowerCase()]}
               onRemove={() => confirmRemove(email, onRemove)}
