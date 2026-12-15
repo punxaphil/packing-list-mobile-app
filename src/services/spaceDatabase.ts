@@ -44,25 +44,35 @@ export async function createSpace(name: string, email: string): Promise<Space> {
   return { id: ref.id, ...space };
 }
 
-export function subscribeToSpaces(spaceIds: string[], onUpdate: (spaces: Space[]) => void) {
+export function subscribeToSpaces(
+  spaceIds: string[],
+  onUpdate: (spaces: Space[], resolvedSpaceIds: ReadonlySet<string>) => void
+) {
   const unique = [...new Set(spaceIds)];
   if (!unique.length) {
-    onUpdate([]);
+    onUpdate([], new Set());
     return () => undefined;
   }
   const spaceMap = new Map<string, Space>();
+  const resolvedSpaceIds = new Set<string>();
+  const emit = () => onUpdate([...spaceMap.values()], new Set(resolvedSpaceIds));
   const unsubscribes = unique.map((id) =>
     onSnapshot(
       doc(firestore, SPACES, id),
       (snap) => {
+        resolvedSpaceIds.add(id);
         if (snap.exists()) {
           spaceMap.set(id, { id, ...snap.data() } as Space);
         } else {
           spaceMap.delete(id);
         }
-        onUpdate([...spaceMap.values()]);
+        emit();
       },
-      () => spaceMap.delete(id)
+      () => {
+        resolvedSpaceIds.add(id);
+        spaceMap.delete(id);
+        emit();
+      }
     )
   );
   return () => {

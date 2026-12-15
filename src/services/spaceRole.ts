@@ -50,3 +50,22 @@ export function matchingEmails(emails: string[] | undefined, email: string): str
   const normalized = normalizeEmail(email);
   return (emails ?? []).filter((value) => normalizeEmail(value) === normalized);
 }
+
+/**
+ * Whether the active space document is still loading, so the user's role in
+ * it is not known yet. Screens must not render edit affordances in this
+ * state: an unknown space resolves to editor, so a readonly user would
+ * briefly see the editor UI (enabled, full-strength checkboxes and menus)
+ * before it flips to readonly. `resolvedSpaceIds` holds the spaces whose
+ * document snapshot has arrived for the current profile — including spaces
+ * that turned out to be deleted, so those do not block rendering forever.
+ * A stale active space that is not in the profile does not block either.
+ */
+export function isActiveSpaceLoading(
+  profileSpaceIds: string[] | undefined,
+  spaceId: string,
+  resolvedSpaceIds: ReadonlySet<string> | undefined
+): boolean {
+  if (!profileSpaceIds) return true;
+  return profileSpaceIds.includes(spaceId) && !(resolvedSpaceIds?.has(spaceId) ?? false);
+}

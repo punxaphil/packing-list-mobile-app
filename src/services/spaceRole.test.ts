@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 import type { Space } from "~/types/Space.ts";
-import { inviteRole, isReadonlyEmail, isReadonlyInSpace, matchingEmails, resolveSpaceRole } from "./spaceRole.ts";
+import {
+  inviteRole,
+  isActiveSpaceLoading,
+  isReadonlyEmail,
+  isReadonlyInSpace,
+  matchingEmails,
+  resolveSpaceRole,
+} from "./spaceRole.ts";
 
 const space = (overrides: Partial<Space> = {}): Space => ({
   id: "space",
@@ -59,5 +66,24 @@ describe("matchingEmails", () => {
       " A@Example.com",
     ]);
     expect(matchingEmails(undefined, "a@example.com")).toEqual([]);
+  });
+});
+
+describe("isActiveSpaceLoading", () => {
+  it("is loading while the profile has not loaded", () => {
+    expect(isActiveSpaceLoading(undefined, "space", undefined)).toBe(true);
+  });
+
+  it("is loading while the active space document has not arrived", () => {
+    expect(isActiveSpaceLoading(["space"], "space", undefined)).toBe(true);
+    expect(isActiveSpaceLoading(["space", "other"], "space", new Set(["other"]))).toBe(true);
+  });
+
+  it("stops loading once the active space document has arrived, even if deleted", () => {
+    expect(isActiveSpaceLoading(["space"], "space", new Set(["space"]))).toBe(false);
+  });
+
+  it("does not block on a stale active space outside the profile", () => {
+    expect(isActiveSpaceLoading(["other"], "space", undefined)).toBe(false);
   });
 });

@@ -31,7 +31,7 @@ type MembersScreenProps = {
 
 export const MembersScreen = ({ email, onProfile }: MembersScreenProps) => {
   const { show: showToast } = useToast();
-  const { spaceId, writeDb, profile, canEdit } = useSpace();
+  const { spaceId, writeDb, profile, canEdit, spaceLoading } = useSpace();
   const { members } = useMembers(spaceId);
   const { images } = useImages(spaceId);
   const { counts: itemCounts } = useMemberItemCounts();
@@ -93,6 +93,8 @@ export const MembersScreen = ({ email, onProfile }: MembersScreenProps) => {
     [members, canEdit]
   );
   const moveTargets = moveSource ? sorted.filter((member) => member.id !== moveSource.id) : [];
+
+  if (spaceLoading) return null;
 
   return (
     <div style={{ display: "flex", flex: 1, minHeight: 0 }}>

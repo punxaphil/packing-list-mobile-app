@@ -3,7 +3,7 @@ import { SPACE_MGMT_COPY } from "~/components/space/spaceMgmtCopy.ts";
 import { useActiveSpaceId, useSpaceActions, useUserProfile } from "~/hooks/useSpaces.ts";
 import { createWriteDb } from "~/services/database.ts";
 import { ensureUserMemberId, subscribeToSpaces } from "~/services/spaceDatabase.ts";
-import { isReadonlyInSpace } from "~/services/spaceRole.ts";
+import { isActiveSpaceLoading, isReadonlyInSpace } from "~/services/spaceRole.ts";
 import { subscribeToSpaceUserProfiles, syncUserMember } from "~/services/userMemberSync.ts";
 import type { Space } from "~/types/Space.ts";
 import { getDisplayName } from "~/types/UserProfile.ts";
@@ -15,6 +15,10 @@ export function SpaceProvider({ userId, email, children }: Props) {
   const spaceId = useActiveSpaceId();
   const profile = useUserProfile(userId);
   const [spaces, setSpaces] = useState<Space[]>([]);
+  const [resolvedSpaces, setResolvedSpaces] = useState<{ key: string; ids: ReadonlySet<string> }>({
+    key: "",
+    ids: new Set(),
+  });
   const { switchSpace, createNewSpace } = useSpaceActions();
   const prevSpaceIdsRef = useRef<string[] | undefined>(undefined);
   const suppressRemovalAlert = useRef(false);
@@ -23,12 +27,25 @@ export function SpaceProvider({ userId, email, children }: Props) {
   useEffect(() => {
     const ids = spaceIdsKey.split(",").filter(Boolean);
     if (!ids.length) return;
-    return subscribeToSpaces(ids, setSpaces);
+    return subscribeToSpaces(ids, (nextSpaces, resolvedSpaceIds) => {
+      setSpaces(nextSpaces);
+      setResolvedSpaces({ key: spaceIdsKey, ids: resolvedSpaceIds });
+    });
   }, [spaceIdsKey]);
 
   const activeSpace = useMemo(() => spaces.find((s) => s.id === spaceId), [spaces, spaceId]);
   const isReadonly = isReadonlyInSpace(activeSpace, userId, email);
   const canEdit = !isReadonly;
+  // Each tab mounts its own SpaceProvider, and the role needs the profile
+  // before the space document can load, while lists/items load in one hop.
+  // Until the space document has arrived the role is unknown and resolves
+  // to editor, so screens gate on this to avoid an editor-UI flash (enabled
+  // full-strength checkboxes, menus) flipping to readonly.
+  const spaceLoading = isActiveSpaceLoading(
+    profile?.spaceIds,
+    spaceId,
+    resolvedSpaces.key === spaceIdsKey ? resolvedSpaces.ids : undefined
+  );
 
   const handleRemoval = useCallback(
     (fallback: string, name?: string) => {
@@ -103,12 +120,13 @@ export function SpaceProvider({ userId, email, children }: Props) {
       profile,
       isReadonly,
       canEdit,
+      spaceLoading,
       writeDb,
       switchSpace,
       createNewSpace: handleCreate,
       suppressRemovalAlert,
     }),
-    [spaceId, spaces, activeSpace, profile, isReadonly, canEdit, writeDb, switchSpace, handleCreate]
+    [spaceId, spaces, activeSpace, profile, isReadonly, canEdit, spaceLoading, writeDb, switchSpace, handleCreate]
   );
 
   if (!spaceId) return null;

@@ -27,7 +27,7 @@ type CategoriesScreenProps = {
 };
 
 export const CategoriesScreen = ({ email, onProfile }: CategoriesScreenProps) => {
-  const { spaceId, writeDb, profile, canEdit } = useSpace();
+  const { spaceId, writeDb, profile, canEdit, spaceLoading } = useSpace();
   const { categories } = useCategories(spaceId);
   const { images } = useImages(spaceId);
   const { counts: itemCounts } = useCategoryItemCounts();
@@ -65,6 +65,8 @@ export const CategoriesScreen = ({ email, onProfile }: CategoriesScreenProps) =>
   const categoryImages = images.filter((img) => img.type === "categories");
   const imageActions = useEntityImageActions("categories", imageDb, canEdit);
   const hideImagePlaceholder = profile?.hideImagePlaceholder ?? false;
+
+  if (spaceLoading) return null;
 
   return (
     <div style={{ display: "flex", flex: 1, minHeight: 0 }}>
