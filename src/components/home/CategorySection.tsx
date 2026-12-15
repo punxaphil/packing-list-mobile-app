@@ -168,6 +168,7 @@ const CategorySectionImpl = (props: CategorySectionProps) => {
   return (
     <div
       ref={sectionRef}
+      className="entry-card-row"
       style={{
         position: "relative",
         display: "flex",
