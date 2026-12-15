@@ -5,6 +5,7 @@ import {
   isActiveSpaceLoading,
   isReadonlyEmail,
   isReadonlyInSpace,
+  isSpaceOwner,
   matchingEmails,
   readonlyToggleOps,
   resolveSpaceRole,
@@ -17,6 +18,20 @@ const space = (overrides: Partial<Space> = {}): Space => ({
   members: ["owner", "editor", "reader"],
   memberEmails: ["owner@example.com", "editor@example.com", "reader@example.com"],
   ...overrides,
+});
+
+describe("isSpaceOwner", () => {
+  it("is true only for the loaded owner", () => {
+    expect(isSpaceOwner(space(), "owner")).toBe(true);
+    expect(isSpaceOwner(space(), "editor")).toBe(false);
+    expect(isSpaceOwner(space(), "reader")).toBe(false);
+  });
+
+  it("is false while the space or profile has not loaded", () => {
+    expect(isSpaceOwner(undefined, undefined)).toBe(false);
+    expect(isSpaceOwner(undefined, "owner")).toBe(false);
+    expect(isSpaceOwner(space(), undefined)).toBe(false);
+  });
 });
 
 describe("resolveSpaceRole", () => {

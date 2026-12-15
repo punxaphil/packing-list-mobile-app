@@ -1,4 +1,4 @@
-import { type CSSProperties, useEffect, useRef } from "react";
+import { useEffect, useRef } from "react";
 import "@mdi/font/css/materialdesignicons.css";
 import { AppLoadingState } from "../shared/AppLoadingState.tsx";
 import { SPACE_MGMT_COPY } from "../space/spaceMgmtCopy.ts";
@@ -64,32 +64,22 @@ export const SpaceSheetDialogs = ({ sheet: s }: Props) => {
         onSubmitText={async () => submitInvite()}
         onSubmit={() => void submitInvite()}
       >
-        <label className="role-toggle">
-          <span className="role-toggle-label" style={{ color: homeColors.text }}>
-            <span
-              className="mdi mdi-pencil-off-outline role-toggle-icon"
-              style={{ color: homeColors.muted }}
-              aria-hidden="true"
-            />
-            {spaceCopy.readOnlyAccess}
-          </span>
-          <input
-            className="role-switch"
-            type="checkbox"
-            role="switch"
-            aria-checked={s.inviteRole === "readonly"}
-            aria-label={spaceCopy.readOnlyAccess}
-            checked={s.inviteRole === "readonly"}
-            onChange={(event) => s.setInviteRole(event.currentTarget.checked ? "readonly" : "editor")}
-            style={
-              {
-                "--role-switch-off": homeColors.border,
-                "--role-switch-on": homeColors.primaryStrong,
-                "--role-switch-thumb": homeColors.surface,
-              } as CSSProperties
-            }
+        <button
+          type="button"
+          className="role-toggle"
+          aria-pressed={s.inviteRole === "readonly"}
+          aria-label={spaceCopy.readOnlyAccess}
+          title={spaceCopy.readOnlyAccess}
+          style={{ color: homeColors.text }}
+          onClick={() => s.setInviteRole(s.inviteRole === "readonly" ? "editor" : "readonly")}
+        >
+          <span
+            className={`mdi ${s.inviteRole === "readonly" ? "mdi-pencil-off-outline" : "mdi-pencil-outline"} role-toggle-icon`}
+            style={{ color: homeColors.muted }}
+            aria-hidden="true"
           />
-        </label>
+          {spaceCopy.readOnlyAccess}
+        </button>
       </TextPromptDialog>
       <SpaceCreationLoading visible={s.creatingSpace} />
     </>

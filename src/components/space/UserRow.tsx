@@ -1,11 +1,10 @@
-import type { CSSProperties } from "react";
 import { useTranslation } from "react-i18next";
 import { getEmojiValue } from "~/services/mediaValue.ts";
 import { ReadonlyIcon } from "../home/ReadonlyIcon.tsx";
+import { RoleIconToggle } from "../home/RoleIconToggle.tsx";
 import { spaceCopy } from "../home/spaceCopy.ts";
 import { homeColors, homeSpacing } from "../home/theme.ts";
 import { SPACE_MGMT_COPY } from "./spaceMgmtCopy.ts";
-import "../home/inviteRoleToggle.css";
 
 type UserRowProps = {
   email: string;
@@ -49,26 +48,11 @@ export const UserRow = ({
         {isSelf ? t("userList.youSuffix") : ""}
       </span>
       {onToggleReadonly && !isSelf ? (
-        <span className="space-user-role-toggle">
-          {isReadonly && <ReadonlyIcon />}
-          <input
-            className="role-switch"
-            type="checkbox"
-            role="switch"
-            aria-checked={!!isReadonly}
-            aria-label={`${spaceCopy.readOnlyAccess}: ${email}`}
-            title={spaceCopy.readOnlyAccess}
-            checked={!!isReadonly}
-            onChange={(event) => onToggleReadonly(event.currentTarget.checked)}
-            style={
-              {
-                "--role-switch-off": homeColors.border,
-                "--role-switch-on": homeColors.primaryStrong,
-                "--role-switch-thumb": homeColors.surface,
-              } as CSSProperties
-            }
-          />
-        </span>
+        <RoleIconToggle
+          readonly={!!isReadonly}
+          onToggle={() => onToggleReadonly(!isReadonly)}
+          ariaLabel={`${email}: ${isReadonly ? spaceCopy.readOnlyAccess : spaceCopy.fullAccess}`}
+        />
       ) : (
         isReadonly && <ReadonlyIcon />
       )}

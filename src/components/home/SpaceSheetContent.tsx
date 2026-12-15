@@ -53,13 +53,15 @@ export const SpaceSheetContent = ({ visible, onClose, sheet: s }: Props) => {
                 ownerEmail={s.ownerEmail}
               />
             )}
-            <SpaceActions
-              onInvite={s.handleInvite}
-              onLeave={s.mgmt.leave}
-              onDelete={s.mgmt.confirmDelete}
-              isPersonal={s.mgmt.isPersonalSpace}
-              isOwner={s.mgmt.isOwner}
-            />
+            {s.activeSpace && (
+              <SpaceActions
+                onInvite={s.handleInvite}
+                onLeave={s.mgmt.leave}
+                onDelete={s.mgmt.confirmDelete}
+                isPersonal={s.mgmt.isPersonalSpace}
+                isOwner={s.mgmt.isOwner}
+              />
+            )}
             <InviteSection invites={s.pendingInvites} onAccept={s.handleAccept} />
             {s.otherSpaces.length > 0 && (
               <>

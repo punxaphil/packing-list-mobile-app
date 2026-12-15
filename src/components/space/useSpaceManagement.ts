@@ -11,6 +11,7 @@ import {
   setMemberReadonly,
   updateSpaceName,
 } from "~/services/spaceDatabase.ts";
+import { isSpaceOwner } from "~/services/spaceRole.ts";
 import { finalizeUserRemoval, unassignUserFromPackItems } from "~/services/userMemberSync.ts";
 import type { SpaceRole } from "~/types/Space.ts";
 import { showActionSheet } from "../home/showActionSheet.ts";
@@ -20,8 +21,8 @@ export function useSpaceManagement(onBack: () => void) {
   const { activeSpace, spaceId, profile, switchSpace, suppressRemovalAlert, isReadonly, canEdit } = useSpace();
   const { sendInvite } = useInvites();
   const currentEmail = profile?.email ?? "";
-  const isPersonalSpace = spaceId === profile?.personalSpaceId;
-  const isOwner = activeSpace?.ownerId === profile?.id;
+  const isPersonalSpace = !!profile && spaceId === profile.personalSpaceId;
+  const isOwner = isSpaceOwner(activeSpace, profile?.id);
 
   const rename = useCallback(
     async (name: string) => {
@@ -32,12 +33,13 @@ export function useSpaceManagement(onBack: () => void) {
 
   const invite = useCallback(
     async (email: string, role: SpaceRole) => {
+      if (!isOwner) return false;
       const exists = await findUserIdByEmail(email);
       if (!exists) return false;
       await sendInvite(email, role);
       return true;
     },
-    [sendInvite]
+    [isOwner, sendInvite]
   );
 
   const setUserReadonly = useCallback(
@@ -53,7 +55,7 @@ export function useSpaceManagement(onBack: () => void) {
     (email: string) =>
       runBusyOperation(
         async () => {
-          if (!activeSpace) return;
+          if (!activeSpace || !isOwner) return;
           const userId = await findUserIdByEmail(email);
           if (!userId) {
             await removeEmailFromSpace(spaceId, email);
@@ -64,7 +66,7 @@ export function useSpaceManagement(onBack: () => void) {
         },
         { message: "removingUser" }
       ),
-    [activeSpace, spaceId]
+    [activeSpace, isOwner, spaceId]
   );
 
   const switchToFallbackSpace = useCallback(() => {
@@ -119,6 +121,7 @@ export function useSpaceManagement(onBack: () => void) {
   );
 
   const confirmDelete = useCallback(() => {
+    if (!isOwner) return;
     const error = getDeleteError();
     if (error) {
       showActionSheet(error, [{ text: SPACE_MGMT_COPY.cancel, style: "cancel" }]);
@@ -128,7 +131,7 @@ export function useSpaceManagement(onBack: () => void) {
       { text: SPACE_MGMT_COPY.confirm, style: "destructive", onPress: deleteCurrentSpace },
       { text: SPACE_MGMT_COPY.cancel, style: "cancel" },
     ]);
-  }, [getDeleteError, deleteCurrentSpace]);
+  }, [isOwner, getDeleteError, deleteCurrentSpace]);
 
   return {
     rename,

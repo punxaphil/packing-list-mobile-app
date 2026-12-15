@@ -9,6 +9,16 @@ const includesEmail = (emails: string[] | undefined, email: string | undefined):
 };
 
 /**
+ * Whether the user owns the space. Both the space document and the user id
+ * must be known: comparing two not-yet-loaded values (undefined ===
+ * undefined) would briefly make every non-owner look like the owner and
+ * show owner-only controls such as remove-user, invite and delete-space.
+ */
+export function isSpaceOwner(space: Space | undefined, userId: string | undefined): boolean {
+  return !!space && !!userId && space.ownerId === userId;
+}
+
+/**
  * The role a user has in a space. The owner can always edit. Anyone listed
  * as readonly (by user id, or by email before/without accepting) can only
  * read. Spaces and invites from before roles existed have no readonly
