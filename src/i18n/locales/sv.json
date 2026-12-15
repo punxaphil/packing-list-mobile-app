@@ -136,7 +136,6 @@
     "invitePrompt": "Bjud in någon till detta space",
     "inviteConfirm": "Skicka",
     "inviteSent": "Inbjudan skickad!",
-    "roleReadOnly": "Bara läsa",
     "readOnlyAccess": "Endast läsrättigheter"
   },
   "spaceMgmt": {

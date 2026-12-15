@@ -473,7 +473,7 @@ const SYNC_WRITE_METHODS = new Set([
   "updateCategoryBatch",
 ]);
 
-export const READONLY_WRITE_ERROR = "This space is read-only for you (Bara läsa); changes are not allowed";
+export const READONLY_WRITE_ERROR = "This space is read-only for you; changes are not allowed";
 
 /**
  * Safety net behind the UI: in a readonly space every writeDb write is

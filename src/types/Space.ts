@@ -6,7 +6,7 @@ export interface Space {
   ownerId: string;
   members: string[];
   memberEmails: string[];
-  // Members invited as "Bara läsa". Absent on spaces created before roles
+  // Readonly members. Absent on spaces created before roles
   // existed; absence means everyone is an editor.
   readonlyMembers?: string[];
   readonlyMemberEmails?: string[];

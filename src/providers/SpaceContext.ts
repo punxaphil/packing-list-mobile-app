@@ -8,7 +8,7 @@ type SpaceContextValue = {
   spaces: Space[];
   activeSpace: Space | undefined;
   profile: UserProfile | undefined;
-  /** True when the current user may only read the active space ("Bara läsa"). */
+  /** True when the current user may only read the active space. */
   isReadonly: boolean;
   canEdit: boolean;
   /**

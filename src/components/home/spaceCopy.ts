@@ -18,7 +18,6 @@ type SpaceCopy = {
   invitePrompt: string;
   inviteConfirm: string;
   inviteSent: string;
-  roleReadOnly: string;
   readOnlyAccess: string;
 };
 

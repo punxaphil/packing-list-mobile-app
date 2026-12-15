@@ -136,7 +136,6 @@
     "invitePrompt": "Invite someone to this space",
     "inviteConfirm": "Send",
     "inviteSent": "Invitation sent!",
-    "roleReadOnly": "Read only",
     "readOnlyAccess": "Read-only access"
   },
   "spaceMgmt": {

@@ -5,7 +5,7 @@ import { homeColors } from "./theme.ts";
 import "./readonlyIcon.css";
 
 /**
- * Marker for a "Bara läsa" (readonly) user/space. Editors are the standard
+ * Marker for a readonly user/space. Editors are the standard
  * and get no marker; readonly gets this edit-off icon instead of a text
  * label. Pressing it explains itself with a toast.
  */

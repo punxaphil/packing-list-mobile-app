@@ -71,14 +71,14 @@ export const SpaceSheetDialogs = ({ sheet: s }: Props) => {
               style={{ color: homeColors.muted }}
               aria-hidden="true"
             />
-            {spaceCopy.roleReadOnly}
+            {spaceCopy.readOnlyAccess}
           </span>
           <input
             className="invite-role-switch"
             type="checkbox"
             role="switch"
             aria-checked={s.inviteRole === "readonly"}
-            aria-label={spaceCopy.roleReadOnly}
+            aria-label={spaceCopy.readOnlyAccess}
             checked={s.inviteRole === "readonly"}
             onChange={(event) => s.setInviteRole(event.currentTarget.checked ? "readonly" : "editor")}
             style={
