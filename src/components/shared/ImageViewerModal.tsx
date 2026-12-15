@@ -13,6 +13,7 @@ type ImageViewerModalProps = {
   title?: string;
   connectedLabel?: string;
   showRemove?: boolean;
+  readOnly?: boolean;
   loading?: boolean;
   textValue?: string;
   textSubmitDisabled?: boolean;
@@ -29,6 +30,7 @@ export const ImageViewerModal = ({
   placeholderLabel = "?",
   title,
   showRemove = true,
+  readOnly = false,
   loading = false,
   textValue,
   textSubmitDisabled = false,
@@ -78,19 +80,21 @@ export const ImageViewerModal = ({
           </span>
         )}
       </button>
-      <ImageViewerControls
-        {...{
-          inputRef,
-          textValue,
-          textSubmitDisabled,
-          onTextChange,
-          onTextSubmit,
-          onReplace,
-          onRemove,
-          showRemove,
-          loading,
-        }}
-      />
+      {!readOnly && (
+        <ImageViewerControls
+          {...{
+            inputRef,
+            textValue,
+            textSubmitDisabled,
+            onTextChange,
+            onTextSubmit,
+            onReplace,
+            onRemove,
+            showRemove,
+            loading,
+          }}
+        />
+      )}
     </dialog>
   );
 };

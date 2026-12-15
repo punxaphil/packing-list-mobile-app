@@ -3,6 +3,7 @@ import { SPACE_MGMT_COPY } from "~/components/space/spaceMgmtCopy.ts";
 import { useActiveSpaceId, useSpaceActions, useUserProfile } from "~/hooks/useSpaces.ts";
 import { createWriteDb } from "~/services/database.ts";
 import { ensureUserMemberId, subscribeToSpaces } from "~/services/spaceDatabase.ts";
+import { isReadonlyInSpace } from "~/services/spaceRole.ts";
 import { subscribeToSpaceUserProfiles, syncUserMember } from "~/services/userMemberSync.ts";
 import type { Space } from "~/types/Space.ts";
 import { getDisplayName } from "~/types/UserProfile.ts";
@@ -26,6 +27,8 @@ export function SpaceProvider({ userId, email, children }: Props) {
   }, [spaceIdsKey]);
 
   const activeSpace = useMemo(() => spaces.find((s) => s.id === spaceId), [spaces, spaceId]);
+  const isReadonly = isReadonlyInSpace(activeSpace, userId, email);
+  const canEdit = !isReadonly;
 
   const handleRemoval = useCallback(
     (fallback: string, name?: string) => {
@@ -60,18 +63,24 @@ export function SpaceProvider({ userId, email, children }: Props) {
     void ensureUserMemberId(spaceId, userId, email.trim().toLowerCase());
   }, [spaceId, userId, email]);
 
+  // Member sync writes to the space, so a readonly user must not run it
+  // (neither for themselves nor for others), and readonly members should
+  // not be synced into assignable member entities by editors either.
   useEffect(() => {
-    if (!spaceId || !profile || !activeSpace?.members.includes(userId)) return;
+    if (!spaceId || !profile || isReadonly || !activeSpace?.members.includes(userId)) return;
     void syncUserMember(spaceId, profile);
-  }, [spaceId, profile, activeSpace?.members, userId]);
+  }, [spaceId, profile, activeSpace?.members, userId, isReadonly]);
 
+  const readonlyMemberIds = activeSpace?.readonlyMembers;
   useEffect(() => {
-    const otherUserIds = activeSpace?.members.filter((id) => id !== userId) ?? [];
+    if (isReadonly) return;
+    const otherUserIds =
+      activeSpace?.members.filter((id) => id !== userId && !(readonlyMemberIds ?? []).includes(id)) ?? [];
     if (!spaceId || !otherUserIds.length) return;
     return subscribeToSpaceUserProfiles(otherUserIds, (profiles) => {
       for (const p of profiles.values()) void syncUserMember(spaceId, p);
     });
-  }, [spaceId, activeSpace?.members, userId]);
+  }, [spaceId, activeSpace?.members, userId, isReadonly, readonlyMemberIds]);
 
   useEffect(() => {
     if (spaceId || !spaces.length) return;
@@ -79,7 +88,7 @@ export function SpaceProvider({ userId, email, children }: Props) {
   }, [spaceId, spaces, switchSpace]);
 
   const actor = useMemo(() => (profile ? { id: profile.id, name: getDisplayName(profile) } : undefined), [profile]);
-  const writeDb = useMemo(() => createWriteDb(spaceId, actor), [spaceId, actor]);
+  const writeDb = useMemo(() => createWriteDb(spaceId, actor, canEdit), [spaceId, actor, canEdit]);
 
   const handleCreate = useCallback(
     (name: string) => createNewSpace(name, userId, email),
@@ -92,12 +101,14 @@ export function SpaceProvider({ userId, email, children }: Props) {
       spaces,
       activeSpace,
       profile,
+      isReadonly,
+      canEdit,
       writeDb,
       switchSpace,
       createNewSpace: handleCreate,
       suppressRemovalAlert,
     }),
-    [spaceId, spaces, activeSpace, profile, writeDb, switchSpace, handleCreate]
+    [spaceId, spaces, activeSpace, profile, isReadonly, canEdit, writeDb, switchSpace, handleCreate]
   );
 
   if (!spaceId) return null;

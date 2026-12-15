@@ -16,6 +16,7 @@ type MenuOptions = {
   handleImageAction: () => void;
   hasImage: boolean;
   showMoveToSpace?: () => void;
+  canEdit?: boolean;
 };
 
 export const buildListCardMenuItems = ({
@@ -29,7 +30,15 @@ export const buildListCardMenuItems = ({
   handleImageAction,
   hasImage,
   showMoveToSpace,
+  canEdit = true,
 }: MenuOptions) => {
+  if (!canEdit) {
+    // Readonly: sharing a PDF only reads the list, everything else writes.
+    return [
+      { text: i18next.t("listShare.title"), onPress: showShare },
+      { text: listCopy.cancel, style: "cancel" as const },
+    ];
+  }
   const items: ActionSheetItem[] = [
     { text: listCopy.rename, onPress: showRename },
     { text: i18next.t("listShare.title"), onPress: showShare },

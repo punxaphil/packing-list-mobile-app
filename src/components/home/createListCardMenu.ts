@@ -42,7 +42,8 @@ export const createListCardMenu = (props: ListCardProps, showRename: () => void,
         showImageMenuAction: props.showImageMenuAction,
         handleImageAction: () => props.onImagePress(props.list.id, props.image),
         hasImage: !!props.image,
-        showMoveToSpace: props.spaces.length > 1 ? showMoveToSpace : undefined,
+        showMoveToSpace: props.canEdit !== false && props.spaces.length > 1 ? showMoveToSpace : undefined,
+        canEdit: props.canEdit,
       }),
       header
     );

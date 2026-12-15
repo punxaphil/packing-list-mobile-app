@@ -16,6 +16,7 @@ type CategoryHeaderProps = {
   checkboxColor: string;
   imageUrl?: string;
   isTemplateList: boolean;
+  canEdit?: boolean;
   onAdd: () => void;
   onToggleCategory: (checked: boolean) => void;
   pendingToggle: boolean | null;
@@ -31,6 +32,7 @@ export const CategoryHeader = ({
   checkboxColor,
   imageUrl,
   isTemplateList,
+  canEdit = true,
   onToggleCategory,
   onAdd,
   pendingToggle,
@@ -66,7 +68,7 @@ export const CategoryHeader = ({
         indeterminate={indeterminate && pendingToggle === null}
         label={section.title}
         onToggle={() => onToggleCategory(!displayChecked)}
-        disabled={isTemplateList || pendingToggle !== null}
+        disabled={!canEdit || isTemplateList || pendingToggle !== null}
         size={CHECKBOX_SIZE}
         checkedColor={checkboxColor}
       />
@@ -75,22 +77,24 @@ export const CategoryHeader = ({
       ) : (
         imageUrl && <img className="category-header-image" src={imageUrl} alt="" />
       )}
-      {isUncategorized ? (
+      {isUncategorized || !canEdit ? (
         <span className="category-header-title">{section.title}</span>
       ) : (
         <button type="button" className="category-header-title" onClick={onRename}>
           {section.title}
         </button>
       )}
-      <button
-        type="button"
-        className="category-header-menu"
-        onClick={openMenu}
-        aria-label={i18next.t("category.menu")}
-        title={i18next.t("category.menu")}
-      >
-        <span className="mdi mdi-dots-vertical" aria-hidden="true" />
-      </button>
+      {canEdit && (
+        <button
+          type="button"
+          className="category-header-menu"
+          onClick={openMenu}
+          aria-label={i18next.t("category.menu")}
+          title={i18next.t("category.menu")}
+        >
+          <span className="mdi mdi-dots-vertical" aria-hidden="true" />
+        </button>
+      )}
     </div>
   );
 };

@@ -1,5 +1,6 @@
 import type { CSSProperties } from "react";
 import "@mdi/font/css/materialdesignicons.css";
+import { inviteRole } from "~/services/spaceRole.ts";
 import type { SpaceInvite } from "~/types/SpaceInvite.ts";
 import { Button } from "../shared/Button.tsx";
 import { MemberAvatars } from "./MemberAvatars.tsx";
@@ -11,21 +12,41 @@ export { SpaceSheetHeader } from "./SpaceSheetHeader.tsx";
 
 import "./spaceSheetParts.css";
 
-export const SpaceNameRow = ({ name, onRename }: { name: string; onRename: () => void }) => (
+export const SpaceNameRow = ({
+  name,
+  onRename,
+  canRename = true,
+  isReadonly = false,
+}: {
+  name: string;
+  onRename: () => void;
+  canRename?: boolean;
+  isReadonly?: boolean;
+}) => (
   <div className="space-name-row">
     <span title={name} style={{ color: homeColors.text }}>
       {name}
     </span>
-    <button
-      type="button"
-      className="space-sheet-icon"
-      onClick={onRename}
-      aria-label={spaceCopy.renamePrompt}
-      title={spaceCopy.renamePrompt}
-      style={{ color: homeColors.muted }}
-    >
-      <span className="mdi mdi-pencil-outline" aria-hidden="true" />
-    </button>
+    {isReadonly && (
+      <span
+        className="space-role-badge"
+        style={{ color: homeColors.muted, borderColor: homeColors.border, backgroundColor: homeColors.surface }}
+      >
+        {spaceCopy.roleReadOnly}
+      </span>
+    )}
+    {canRename && (
+      <button
+        type="button"
+        className="space-sheet-icon"
+        onClick={onRename}
+        aria-label={spaceCopy.renamePrompt}
+        title={spaceCopy.renamePrompt}
+        style={{ color: homeColors.muted }}
+      >
+        <span className="mdi mdi-pencil-outline" aria-hidden="true" />
+      </button>
+    )}
   </div>
 );
 
@@ -65,7 +86,7 @@ export const InviteSection = ({
       {invites.map((inv) => (
         <SpaceRow
           key={`${inv.spaceId}-${inv.fromEmail}`}
-          label={`${inv.spaceName} — ${spaceCopy.inviteFrom} ${inv.fromEmail}`}
+          label={`${inv.spaceName} — ${spaceCopy.inviteFrom} ${inv.fromEmail} · ${inviteRole(inv) === "readonly" ? spaceCopy.roleReadOnly : spaceCopy.roleCanEdit}`}
           onPress={() => void onAccept(inv)}
         />
       ))}

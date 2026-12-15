@@ -11,11 +11,12 @@ import {
   updateSpaceName,
 } from "~/services/spaceDatabase.ts";
 import { finalizeUserRemoval, unassignUserFromPackItems } from "~/services/userMemberSync.ts";
+import type { SpaceRole } from "~/types/Space.ts";
 import { showActionSheet } from "../home/showActionSheet.ts";
 import { SPACE_MGMT_COPY } from "./spaceMgmtCopy.ts";
 
 export function useSpaceManagement(onBack: () => void) {
-  const { activeSpace, spaceId, profile, switchSpace, suppressRemovalAlert } = useSpace();
+  const { activeSpace, spaceId, profile, switchSpace, suppressRemovalAlert, isReadonly, canEdit } = useSpace();
   const { sendInvite } = useInvites();
   const currentEmail = profile?.email ?? "";
   const isPersonalSpace = spaceId === profile?.personalSpaceId;
@@ -29,10 +30,10 @@ export function useSpaceManagement(onBack: () => void) {
   );
 
   const invite = useCallback(
-    async (email: string) => {
+    async (email: string, role: SpaceRole) => {
       const exists = await findUserIdByEmail(email);
       if (!exists) return false;
-      await sendInvite(email);
+      await sendInvite(email, role);
       return true;
     },
     [sendInvite]
@@ -68,14 +69,20 @@ export function useSpaceManagement(onBack: () => void) {
         async () => {
           const userId = getUserId();
           suppressRemovalAlert.current = true;
-          await unassignUserFromPackItems(spaceId, userId);
-          await finalizeUserRemoval(spaceId, userId, currentEmail);
+          if (isReadonly) {
+            // Readonly users cannot write subcollections, so leaving only
+            // removes them from the space document itself.
+            await finalizeUserRemoval(spaceId, userId, currentEmail, { skipMemberDocuments: true });
+          } else {
+            await unassignUserFromPackItems(spaceId, userId);
+            await finalizeUserRemoval(spaceId, userId, currentEmail);
+          }
           switchToFallbackSpace();
           onBack();
         },
         { message: "leavingSpace" }
       ),
-    [spaceId, currentEmail, onBack, switchToFallbackSpace, suppressRemovalAlert]
+    [spaceId, currentEmail, onBack, switchToFallbackSpace, suppressRemovalAlert, isReadonly]
   );
 
   const getDeleteError = useCallback(() => {
@@ -122,5 +129,7 @@ export function useSpaceManagement(onBack: () => void) {
     currentEmail,
     isPersonalSpace,
     isOwner,
+    isReadonly,
+    canEdit,
   };
 }

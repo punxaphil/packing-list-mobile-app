@@ -35,10 +35,16 @@ export const SpaceSheetContent = ({ visible, onClose, sheet: s }: Props) => {
         <div className="space-sheet-dialog-content">
           <SpaceSheetHeader title={spaceCopy.spacesTitle} onClose={onClose} />
           <div className="space-sheet-dialog-scroll">
-            <SpaceNameRow name={s.activeSpace?.name ?? ""} onRename={s.handleRename} />
+            <SpaceNameRow
+              name={s.activeSpace?.name ?? ""}
+              onRename={s.handleRename}
+              canRename={s.mgmt.canEdit}
+              isReadonly={s.mgmt.isReadonly}
+            />
             {s.activeSpace && (
               <UserList
                 emails={s.activeSpace.memberEmails}
+                readonlyEmails={s.readonlyEmails}
                 onRemove={s.mgmt.removeUser}
                 currentEmail={s.mgmt.currentEmail}
                 imagesByEmail={s.imagesByEmail}

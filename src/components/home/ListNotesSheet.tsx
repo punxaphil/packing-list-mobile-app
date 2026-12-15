@@ -14,7 +14,7 @@ export type ListNotesState = {
   setShowNotes: (v: boolean) => void;
 };
 
-export const ListNotesSheet = ({ state }: { state: ListNotesState }) => {
+export const ListNotesSheet = ({ state, readOnly = false }: { state: ListNotesState; readOnly?: boolean }) => {
   const scrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const expandInput = (input: HTMLTextAreaElement) => {
@@ -34,26 +34,29 @@ export const ListNotesSheet = ({ state }: { state: ListNotesState }) => {
       onShow={() => {
         if (inputRef.current) {
           expandInput(inputRef.current);
-          inputRef.current.focus();
+          if (!readOnly) inputRef.current.focus();
         }
       }}
     >
       <div className="list-notes-content">
-        <label className="list-notes-toggle">
-          <span>{listCopy.showNotes}</span>
-          <input
-            type="checkbox"
-            role="switch"
-            aria-checked={state.showNotes}
-            checked={state.showNotes}
-            onChange={(event) => state.setShowNotes(event.target.checked)}
-          />
-        </label>
+        {!readOnly && (
+          <label className="list-notes-toggle">
+            <span>{listCopy.showNotes}</span>
+            <input
+              type="checkbox"
+              role="switch"
+              aria-checked={state.showNotes}
+              checked={state.showNotes}
+              onChange={(event) => state.setShowNotes(event.target.checked)}
+            />
+          </label>
+        )}
         <FormField label={listCopy.notesLabel}>
           <textarea
             ref={inputRef}
             className="list-notes-input"
             value={state.notes}
+            readOnly={readOnly}
             onChange={(event) => state.setNotes(event.target.value)}
             onInput={(event) => expandInput(event.currentTarget)}
           />

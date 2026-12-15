@@ -63,7 +63,9 @@ export const ItemsListContents = ({
       }
     >
       {props.notes ? <NotesBanner notes={props.notes} onPress={props.onNotesPress} /> : null}
-      {!props.hasItems && <EmptyItems onBrowseKits={props.onBrowseKits} onAddKit={props.onAddKit} />}
+      {!props.hasItems && (
+        <EmptyItems onBrowseKits={props.onBrowseKits} onAddKit={props.onAddKit} canEdit={props.canEdit} />
+      )}
       {props.filteredEmpty && <FilteredEmpty />}
       {sections.map((section, index) => (
         <CategorySection

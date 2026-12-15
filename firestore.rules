@@ -3,44 +3,134 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function authEmail() {
+      return request.auth.token.email;
+    }
+
+    // True when the signed-in user's email (as stored, or lowercased) is in
+    // the given list. Invited emails are stored lowercased.
+    function emailIn(emails) {
+      return authEmail() != null
+             && (authEmail() in emails || authEmail().lower() in emails);
+    }
+
+    function isSpaceMember(space) {
+      return isSignedIn() && request.auth.uid in space.get('members', []);
+    }
+
+    // "Bara läsa" members. Absent lists (spaces from before roles) mean
+    // nobody is readonly. The owner is never readonly.
+    function isSpaceReadonly(space) {
+      return isSpaceMember(space)
+             && space.ownerId != request.auth.uid
+             && (request.auth.uid in space.get('readonlyMembers', [])
+                 || emailIn(space.get('readonlyMemberEmails', [])));
+    }
+
+    function isSpaceEditor(space) {
+      return isSpaceMember(space) && !isSpaceReadonly(space);
+    }
+
+    // The update only adds/removes the signed-in user themself in `field`.
+    function onlySelfChanged(field, selfValues) {
+      let before = resource.data.get(field, []);
+      let after = request.resource.data.get(field, []);
+      return after.hasAll(before.removeAll(selfValues))
+             && before.hasAll(after.removeAll(selfValues));
+    }
+
+    // An invited user joining: their email is already on the space, and the
+    // update only touches their own membership entries. This covers
+    // accepting an invite and ensureUserMemberId. The owner sets the
+    // readonly email marking at invite time and the joining user cannot
+    // change it, so a readonly invitee cannot promote themselves: while
+    // their email is marked readonly they must also join readonlyMembers.
+    function isSelfJoin() {
+      return isSignedIn()
+             && emailIn(resource.data.get('memberEmails', []))
+             && request.resource.data.diff(resource.data).affectedKeys()
+                  .hasOnly(['members', 'readonlyMembers'])
+             && request.auth.uid in request.resource.data.get('members', [])
+             && onlySelfChanged('members', [request.auth.uid])
+             && onlySelfChanged('readonlyMembers', [request.auth.uid])
+             && (!emailIn(resource.data.get('readonlyMemberEmails', []))
+                 || request.auth.uid in request.resource.data.get('readonlyMembers', []));
+    }
+
+    // A member leaving: the update only removes their own entries. This is
+    // the one write a readonly member may make to the space document.
+    function isSelfLeave() {
+      return isSpaceMember(resource.data)
+             && request.resource.data.diff(resource.data).affectedKeys()
+                  .hasOnly(['members', 'memberEmails', 'readonlyMembers', 'readonlyMemberEmails'])
+             && !(request.auth.uid in request.resource.data.get('members', []))
+             && onlySelfChanged('members', [request.auth.uid])
+             && onlySelfChanged('memberEmails', [authEmail(), authEmail().lower()])
+             && onlySelfChanged('readonlyMembers', [request.auth.uid])
+             && onlySelfChanged('readonlyMemberEmails', [authEmail(), authEmail().lower()]);
+    }
+
     match /users/{userId} {
-      allow read: if request.auth != null;
-      allow write: if request.auth != null && request.auth.uid == userId;
+      allow read: if isSignedIn();
+      allow write: if isSignedIn() && request.auth.uid == userId;
 
       match /{subcollection}/{docId} {
-        allow read, write: if request.auth != null && request.auth.uid == userId;
+        allow read, write: if isSignedIn() && request.auth.uid == userId;
       }
     }
 
     match /spaces/{spaceId} {
-      allow read: if request.auth != null
-                  && (request.auth.uid in resource.data.members
-                      || request.auth.token.email in resource.data.memberEmails);
-      allow create: if request.auth != null
+      allow read: if isSpaceMember(resource.data)
+                  || (isSignedIn() && emailIn(resource.data.get('memberEmails', [])));
+      allow create: if isSignedIn()
                     && request.auth.uid == request.resource.data.ownerId
-                    && request.auth.uid in request.resource.data.members;
-      allow update: if request.auth != null
-                    && (request.auth.uid in resource.data.members
-                        || request.auth.token.email in resource.data.memberEmails);
-      allow delete: if request.auth != null && request.auth.uid in resource.data.members;
+                    && request.auth.uid in request.resource.data.members
+                    && request.resource.data.get('readonlyMembers', []).size() == 0
+                    && request.resource.data.get('readonlyMemberEmails', []).size() == 0;
+      // Editors manage the space (rename, invite, remove users, change
+      // roles). Readonly members may only leave; invited users may only
+      // add themselves with the role they were invited with.
+      allow update: if isSpaceEditor(resource.data) || isSelfJoin() || isSelfLeave();
+      allow delete: if isSignedIn() && request.auth.uid == resource.data.ownerId;
 
       match /{subcollection}/{docId} {
-        allow read, write: if request.auth != null
-                           && request.auth.uid in get(/databases/$(database)/documents/spaces/$(spaceId)).data.members;
+        function space() {
+          return get(/databases/$(database)/documents/spaces/$(spaceId)).data;
+        }
+        allow read: if isSpaceMember(space());
+        allow write: if isSpaceEditor(space());
       }
     }
 
     match /invites/{inviteId} {
-      allow read: if request.auth != null
-                  && (resource.data.fromEmail == request.auth.token.email
-                      || resource.data.toEmail == request.auth.token.email);
-      allow create: if request.auth != null;
-      allow update: if request.auth != null
-                    && resource.data.toEmail == request.auth.token.email;
+      allow read: if isSignedIn() && authEmail() != null
+                  && (resource.data.fromEmail.lower() == authEmail().lower()
+                      || resource.data.toEmail.lower() == authEmail().lower());
+      // Only the space owner can invite, as themselves, with a valid role.
+      allow create: if isSignedIn()
+                    && request.resource.data.keys().hasOnly(
+                         ['spaceId', 'spaceName', 'fromEmail', 'toEmail', 'status', 'createdAt', 'role'])
+                    && request.resource.data.fromEmail.lower() == authEmail().lower()
+                    && request.resource.data.spaceId is string
+                    && request.resource.data.toEmail is string
+                    && request.resource.data.status == 'pending'
+                    && request.resource.data.get('role', 'editor') in ['editor', 'readonly']
+                    && get(/databases/$(database)/documents/spaces/$(request.resource.data.spaceId)).data.ownerId
+                         == request.auth.uid;
+      // The recipient can only accept or decline a pending invite.
+      allow update: if isSignedIn() && authEmail() != null
+                    && resource.data.toEmail.lower() == authEmail().lower()
+                    && resource.data.status == 'pending'
+                    && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
+                    && request.resource.data.status in ['accepted', 'declined'];
     }
 
     match /feedback/{docId} {
-      allow create: if request.auth != null
+      allow create: if isSignedIn()
                     && request.resource.data.keys().hasOnly(["userId", "text", "createdAt"])
                     && request.resource.data.userId is string
                     && request.resource.data.userId == request.auth.uid

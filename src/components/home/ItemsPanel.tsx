@@ -89,27 +89,31 @@ export const ItemsPanel = (props: ItemsPanelProps) => {
   );
 };
 
-const PanelCard = (props: ItemsPanelProps & { onSpacePress: () => void }) => (
-  <PanelShell>
-    <HeaderRow {...props} />
-    <div style={{ display: "flex", flex: 1, minHeight: 0, flexDirection: "column", gap: homeSpacing.md }}>
-      <QuickAddRow
-        addDialog={props.addItemDialog}
-        filterDialog={props.filterDialog}
-        search={props.search}
-        onNotes={props.notesSheet.open}
-        hasNotes={!!props.list.notes}
-        onBulkEdit={props.onBulkEdit}
-        bulkEditing={props.bulkEditing}
-        onUndo={props.onUndo}
-        canUndo={props.canUndo}
-      />
-      <ItemsListView {...props} />
-    </div>
-    <RenameDialog dialog={props.renameDialog} />
-    <AddItemDialogView {...props} />
-  </PanelShell>
-);
+const PanelCard = (props: ItemsPanelProps & { onSpacePress: () => void }) => {
+  const { canEdit } = useSpace();
+  return (
+    <PanelShell>
+      <HeaderRow {...props} />
+      <div style={{ display: "flex", flex: 1, minHeight: 0, flexDirection: "column", gap: homeSpacing.md }}>
+        <QuickAddRow
+          addDialog={props.addItemDialog}
+          filterDialog={props.filterDialog}
+          search={props.search}
+          onNotes={props.notesSheet.open}
+          hasNotes={!!props.list.notes}
+          onBulkEdit={props.onBulkEdit}
+          bulkEditing={props.bulkEditing}
+          onUndo={props.onUndo}
+          canUndo={props.canUndo}
+          canEdit={canEdit}
+        />
+        <ItemsListView {...props} />
+      </div>
+      <RenameDialog dialog={props.renameDialog} />
+      <AddItemDialogView {...props} />
+    </PanelShell>
+  );
+};
 
 const HeaderRow = ({
   displayName,
@@ -121,7 +125,7 @@ const HeaderRow = ({
   onProfile,
   onSpacePress,
 }: ItemsPanelProps & { onSpacePress: () => void }) => {
-  const { profile } = useSpace();
+  const { profile, canEdit } = useSpace();
   return (
     <HomeHeader
       title={displayName}
@@ -129,9 +133,9 @@ const HeaderRow = ({
       profileImageUrl={profile?.imageUrl}
       leftImageUrl={listImageUrl}
       leftImageLoading={listImageLoading}
-      hideLeftImagePlaceholder={profile?.hideImagePlaceholder ?? false}
+      hideLeftImagePlaceholder={(profile?.hideImagePlaceholder ?? false) || !canEdit}
       onPressLeftImage={onListImagePress}
-      onPressTitle={renameDialog.open}
+      onPressTitle={canEdit ? renameDialog.open : undefined}
       onSpacePress={onSpacePress}
       onProfile={onProfile}
     />
@@ -197,6 +201,7 @@ const ItemsListView = ({
   const categoryImages = imagesState.images.filter((img) => img.type === "categories");
   const itemImages = imagesState.images.filter((img) => img.type === "packItems");
   const { isTemplateList } = useTemplate();
+  const { canEdit } = useSpace();
   const isTemplate = isTemplateList(selection.selectedId);
   return (
     <ItemsList
@@ -215,6 +220,7 @@ const ItemsListView = ({
       lists={lists}
       currentListId={selection.selectedId}
       isTemplateList={isTemplate}
+      canEdit={canEdit}
       search={search}
       notes={list.showNotes ? list.notes : undefined}
       onNotesPress={notesSheet.open}

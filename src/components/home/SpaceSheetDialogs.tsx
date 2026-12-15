@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import { AppLoadingState } from "../shared/AppLoadingState.tsx";
+import { SegmentedControl } from "../shared/SegmentedControl";
 import { SPACE_MGMT_COPY } from "../space/spaceMgmtCopy.ts";
 import { commonCopy } from "./copy.ts";
 import { showActionSheet } from "./showActionSheet.ts";
@@ -20,7 +21,7 @@ export const SpaceSheetDialogs = ({ sheet: s }: Props) => {
   const submitInvite = async () => {
     const trimmed = s.promptValue.trim();
     if (!trimmed) return;
-    const sent = await s.mgmt.invite(trimmed);
+    const sent = await s.mgmt.invite(trimmed, s.inviteRole);
     s.resetSubDialog();
     showActionSheet(sent ? spaceCopy.inviteSent : SPACE_MGMT_COPY.inviteUserNotFound, [
       { text: commonCopy.ok, style: "cancel" },
@@ -60,7 +61,14 @@ export const SpaceSheetDialogs = ({ sheet: s }: Props) => {
         onCancel={s.resetSubDialog}
         onSubmitText={async () => submitInvite()}
         onSubmit={() => void submitInvite()}
-      />
+      >
+        <SegmentedControl
+          label={spaceCopy.invitePrompt}
+          values={[spaceCopy.roleCanEdit, spaceCopy.roleReadOnly]}
+          selectedIndex={s.inviteRole === "readonly" ? 1 : 0}
+          onChange={(index) => s.setInviteRole(index === 1 ? "readonly" : "editor")}
+        />
+      </TextPromptDialog>
       <SpaceCreationLoading visible={s.creatingSpace} />
     </>
   );

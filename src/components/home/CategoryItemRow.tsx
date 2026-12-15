@@ -56,7 +56,9 @@ export const CategoryItemRow = memo((props: CategoryItemRowProps) => {
         }
       >
         <ItemRowHighlight opacity={props.highlightOpacity} />
-        {props.dragDisabled ? (
+        {!props.canEdit ? (
+          <DragHandle />
+        ) : props.dragDisabled ? (
           <button
             type="button"
             className="item-row-disabled-handle"
@@ -81,7 +83,7 @@ export const CategoryItemRow = memo((props: CategoryItemRowProps) => {
           )}
         </label>
         <ItemRowDetails {...props} checked={checked} wrapItemText={profile?.wrapItemText ?? false} />
-        <ItemRowMenu {...props} />
+        {props.canEdit && <ItemRowMenu {...props} />}
       </div>
     </div>
   );

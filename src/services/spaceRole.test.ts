@@ -1,0 +1,63 @@
+import { describe, expect, it } from "vitest";
+import type { Space } from "~/types/Space.ts";
+import { inviteRole, isReadonlyEmail, isReadonlyInSpace, matchingEmails, resolveSpaceRole } from "./spaceRole.ts";
+
+const space = (overrides: Partial<Space> = {}): Space => ({
+  id: "space",
+  name: "Space",
+  ownerId: "owner",
+  members: ["owner", "editor", "reader"],
+  memberEmails: ["owner@example.com", "editor@example.com", "reader@example.com"],
+  ...overrides,
+});
+
+describe("resolveSpaceRole", () => {
+  it("treats members of a space without readonly lists as editors", () => {
+    expect(resolveSpaceRole(space(), "editor", "editor@example.com")).toBe("editor");
+    expect(isReadonlyInSpace(space(), "editor", "editor@example.com")).toBe(false);
+  });
+
+  it("always lets the owner edit, even if listed as readonly", () => {
+    const s = space({ readonlyMembers: ["owner"], readonlyMemberEmails: ["owner@example.com"] });
+    expect(resolveSpaceRole(s, "owner", "owner@example.com")).toBe("editor");
+  });
+
+  it("resolves readonly by user id", () => {
+    const s = space({ readonlyMembers: ["reader"] });
+    expect(resolveSpaceRole(s, "reader", "reader@example.com")).toBe("readonly");
+    expect(resolveSpaceRole(s, "editor", "editor@example.com")).toBe("editor");
+  });
+
+  it("resolves readonly by email, ignoring case and padding", () => {
+    const s = space({ readonlyMemberEmails: [" Reader@Example.com "] });
+    expect(resolveSpaceRole(s, "reader", "reader@example.com")).toBe("readonly");
+    expect(resolveSpaceRole(undefined, "reader", "reader@example.com")).toBe("editor");
+  });
+});
+
+describe("isReadonlyEmail", () => {
+  it("matches readonly member emails only", () => {
+    const s = space({ readonlyMemberEmails: ["reader@example.com"] });
+    expect(isReadonlyEmail(s, "READER@example.com")).toBe(true);
+    expect(isReadonlyEmail(s, "editor@example.com")).toBe(false);
+    expect(isReadonlyEmail(undefined, "reader@example.com")).toBe(false);
+  });
+});
+
+describe("inviteRole", () => {
+  it("defaults old invites without a role to editor", () => {
+    expect(inviteRole({})).toBe("editor");
+    expect(inviteRole({ role: "editor" })).toBe("editor");
+    expect(inviteRole({ role: "readonly" })).toBe("readonly");
+  });
+});
+
+describe("matchingEmails", () => {
+  it("returns every stored variant of an email", () => {
+    expect(matchingEmails(["a@example.com", " A@Example.com", "b@example.com"], "a@example.com")).toEqual([
+      "a@example.com",
+      " A@Example.com",
+    ]);
+    expect(matchingEmails(undefined, "a@example.com")).toEqual([]);
+  });
+});

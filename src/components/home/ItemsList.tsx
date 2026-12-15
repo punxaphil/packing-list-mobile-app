@@ -33,6 +33,7 @@ export type ItemsListProps = {
   lists: NamedEntity[];
   currentListId: string;
   isTemplateList: boolean;
+  canEdit: boolean;
   search: SearchState;
   notes?: string;
   onNotesPress?: () => void;

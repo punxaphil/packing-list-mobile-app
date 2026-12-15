@@ -8,6 +8,9 @@ type SpaceContextValue = {
   spaces: Space[];
   activeSpace: Space | undefined;
   profile: UserProfile | undefined;
+  /** True when the current user may only read the active space ("Bara läsa"). */
+  isReadonly: boolean;
+  canEdit: boolean;
   writeDb: WriteDb;
   switchSpace: (spaceId: string) => void;
   createNewSpace: (name: string) => Promise<Space>;

@@ -15,6 +15,7 @@ type Props = {
   bulkEditing: boolean;
   onUndo: () => void;
   canUndo: boolean;
+  canEdit?: boolean;
 };
 
 export const QuickAddRow = ({
@@ -27,6 +28,7 @@ export const QuickAddRow = ({
   bulkEditing,
   onUndo,
   canUndo,
+  canEdit = true,
 }: Props) => {
   const [searchOpen, setSearchOpen] = useState(false);
   const [localText, setLocalText] = useState("");
@@ -82,6 +84,7 @@ export const QuickAddRow = ({
         onClose={onToggleSearch}
         onUndo={onUndo}
         canUndo={canUndo}
+        canEdit={canEdit}
       />
     );
   return (
@@ -95,6 +98,7 @@ export const QuickAddRow = ({
       bulkEditing={bulkEditing}
       onUndo={onUndo}
       canUndo={canUndo}
+      canEdit={canEdit}
     />
   );
 };

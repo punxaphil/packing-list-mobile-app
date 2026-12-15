@@ -3,9 +3,16 @@ import { getEmojiValue } from "~/services/mediaValue.ts";
 import { homeColors, homeSpacing } from "../home/theme.ts";
 import { SPACE_MGMT_COPY } from "./spaceMgmtCopy.ts";
 
-type UserRowProps = { email: string; isSelf: boolean; imageUrl?: string; onRemove?: () => void; canRemove: boolean };
+type UserRowProps = {
+  email: string;
+  isSelf: boolean;
+  imageUrl?: string;
+  onRemove?: () => void;
+  canRemove: boolean;
+  roleLabel?: string;
+};
 
-export const UserRow = ({ email, isSelf, imageUrl, onRemove, canRemove }: UserRowProps) => {
+export const UserRow = ({ email, isSelf, imageUrl, onRemove, canRemove, roleLabel }: UserRowProps) => {
   const { t } = useTranslation();
   const emoji = getEmojiValue(imageUrl);
   return (
@@ -27,6 +34,14 @@ export const UserRow = ({ email, isSelf, imageUrl, onRemove, canRemove }: UserRo
         {email}
         {isSelf ? t("userList.youSuffix") : ""}
       </span>
+      {roleLabel && (
+        <span
+          className="space-user-role"
+          style={{ color: homeColors.muted, borderColor: homeColors.border, backgroundColor: homeColors.surface }}
+        >
+          {roleLabel}
+        </span>
+      )}
       {canRemove && !isSelf && (
         <button
           type="button"

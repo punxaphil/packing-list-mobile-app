@@ -13,6 +13,7 @@ type Props = {
   bulkEditing: boolean;
   sortByAlpha: boolean;
   onToggleSort: () => void;
+  canEdit?: boolean;
 };
 
 export const EntityHeader = ({
@@ -23,13 +24,16 @@ export const EntityHeader = ({
   bulkEditing,
   sortByAlpha,
   onToggleSort,
+  canEdit = true,
 }: Props) => (
   <div className="entity-actions" style={{ color: homeColors.muted }}>
-    <button className="entity-actions-add" type="button" onClick={onAdd}>
-      {addLabel}
-    </button>
+    {canEdit && (
+      <button className="entity-actions-add" type="button" onClick={onAdd}>
+        {addLabel}
+      </button>
+    )}
     <span className="entity-actions-spacer" />
-    <MultiEditButton label={bulkEditLabel} onPress={onBulkEdit} disabled={bulkEditing} />
+    {canEdit && <MultiEditButton label={bulkEditLabel} onPress={onBulkEdit} disabled={bulkEditing} />}
     <label className="entity-sort">
       <span>{sortByAlpha ? "A-Z" : commonCopy.rank}</span>
       <input

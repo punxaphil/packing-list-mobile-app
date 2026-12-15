@@ -15,10 +15,11 @@ import {
   where,
   writeBatch,
 } from "firebase/firestore";
-import type { Space } from "~/types/Space.ts";
+import type { Space, SpaceRole } from "~/types/Space.ts";
 import type { SpaceInvite } from "~/types/SpaceInvite.ts";
 import type { UserProfile } from "~/types/UserProfile.ts";
 import { firestore, getUserId } from "./firebase.ts";
+import { isReadonlyEmail, isReadonlyInSpace } from "./spaceRole.ts";
 
 const SPACES = "spaces";
 const USERS = "users";
@@ -75,20 +76,38 @@ export async function updateSpaceName(spaceId: string, name: string) {
 
 export async function removeEmailFromSpace(spaceId: string, email: string) {
   await updateDoc(doc(firestore, SPACES, spaceId), {
-    memberEmails: arrayRemove(email),
+    memberEmails: arrayRemove(email, email.trim().toLowerCase()),
+    readonlyMemberEmails: arrayRemove(email, email.trim().toLowerCase()),
   });
 }
 
-export async function addMemberEmailToSpace(spaceId: string, email: string) {
+export async function addMemberEmailToSpace(spaceId: string, email: string, role: SpaceRole) {
+  // The email marking is set by the owner at invite time, and Firestore
+  // rules do not let the invited user change it when joining. That is what
+  // stops a readonly invitee from promoting themselves on accept. An
+  // existing member invited as editor keeps their readonly user-id marking
+  // (and badge) until they accept.
   await updateDoc(doc(firestore, SPACES, spaceId), {
     memberEmails: arrayUnion(email),
+    readonlyMemberEmails: role === "readonly" ? arrayUnion(email) : arrayRemove(email),
   });
 }
 
-export async function addMemberIdToSpace(spaceId: string, userId: string) {
-  await updateDoc(doc(firestore, SPACES, spaceId), {
-    members: arrayUnion(userId),
-  });
+export async function addMemberIdToSpace(spaceId: string, userId: string, role: SpaceRole) {
+  await updateDoc(
+    doc(firestore, SPACES, spaceId),
+    role === "readonly"
+      ? {
+          members: arrayUnion(userId),
+          readonlyMembers: arrayUnion(userId),
+        }
+      : {
+          members: arrayUnion(userId),
+          // Accepting an editor invite lifts a previous readonly role. The
+          // email marking was already removed by the owner at invite time.
+          readonlyMembers: arrayRemove(userId),
+        }
+  );
 }
 
 export async function deleteSpace(spaceId: string) {
@@ -102,6 +121,17 @@ export async function moveListToSpace(sourceSpaceId: string, targetSpaceId: stri
   if (userEmail) {
     await ensureUserMemberId(sourceSpaceId, userId, userEmail);
     await ensureUserMemberId(targetSpaceId, userId, userEmail);
+  }
+  // Moving deletes from the source and writes to the target, so it needs
+  // edit access in both spaces.
+  const [sourceSpaceSnap, targetSpaceSnap] = await Promise.all([
+    getDoc(doc(firestore, SPACES, sourceSpaceId)),
+    getDoc(doc(firestore, SPACES, targetSpaceId)),
+  ]);
+  const sourceSpace = sourceSpaceSnap.data() as Space | undefined;
+  const targetSpace = targetSpaceSnap.data() as Space | undefined;
+  if (isReadonlyInSpace(sourceSpace, userId, userEmail) || isReadonlyInSpace(targetSpace, userId, userEmail)) {
+    throw new Error("Cannot move a list from or to a space where you can only read");
   }
 
   const listSnap = await getDoc(doc(firestore, SPACES, sourceSpaceId, "packingLists", listId));
@@ -231,6 +261,7 @@ export async function ensureUserMemberId(spaceId: string, userId: string, normal
   if (!hasEmail) return;
   await updateDoc(doc(firestore, SPACES, spaceId), {
     members: arrayUnion(userId),
+    ...(isReadonlyEmail(space, normalizedEmail) ? { readonlyMembers: arrayUnion(userId) } : {}),
   });
 }
 

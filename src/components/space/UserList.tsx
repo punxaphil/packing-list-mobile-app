@@ -1,4 +1,5 @@
 import { showActionSheet } from "../home/showActionSheet.ts";
+import { spaceCopy } from "../home/spaceCopy.ts";
 import { homeColors, homeSpacing } from "../home/theme.ts";
 import { SPACE_MGMT_COPY } from "./spaceMgmtCopy.ts";
 import { UserRow } from "./UserRow.tsx";
@@ -6,6 +7,7 @@ import "./userList.css";
 
 type UserListProps = {
   emails: string[];
+  readonlyEmails?: string[];
   currentEmail: string;
   ownerEmail?: string;
   onRemove: (email: string) => void;
@@ -13,7 +15,15 @@ type UserListProps = {
   isOwner: boolean;
 };
 
-export const UserList = ({ emails, currentEmail, ownerEmail, onRemove, imagesByEmail, isOwner }: UserListProps) => {
+export const UserList = ({
+  emails,
+  readonlyEmails,
+  currentEmail,
+  ownerEmail,
+  onRemove,
+  imagesByEmail,
+  isOwner,
+}: UserListProps) => {
   const lowerOwner = ownerEmail?.toLowerCase();
   const otherEmails = lowerOwner ? emails.filter((e) => e.toLowerCase() !== lowerOwner) : emails;
 
@@ -35,6 +45,11 @@ export const UserList = ({ emails, currentEmail, ownerEmail, onRemove, imagesByE
             <UserRow
               key={email}
               email={email}
+              roleLabel={
+                (readonlyEmails ?? []).some((value) => value.toLowerCase() === email.toLowerCase())
+                  ? spaceCopy.roleReadOnly
+                  : spaceCopy.roleCanEdit
+              }
               isSelf={email.toLowerCase() === currentEmail.toLowerCase()}
               imageUrl={imagesByEmail[email.toLowerCase()]}
               onRemove={() => confirmRemove(email, onRemove)}

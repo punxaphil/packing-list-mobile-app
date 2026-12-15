@@ -15,6 +15,7 @@ type MemberInitialsProps = {
   memberImages: Image[];
   checkedColor: string;
   onToggle: (memberId: string) => void;
+  disabled?: boolean;
 };
 
 export const MemberInitials = ({
@@ -24,6 +25,7 @@ export const MemberInitials = ({
   memberImages,
   checkedColor,
   onToggle,
+  disabled = false,
 }: MemberInitialsProps) => {
   const [containerWidth, setContainerWidth] = useState(0);
   const rowRef = useRef<HTMLDivElement>(null);
@@ -61,6 +63,7 @@ export const MemberInitials = ({
             title={fullName}
             aria-label={fullName}
             aria-pressed={member.checked}
+            disabled={disabled}
             style={
               {
                 "--member-badge-background": member.checked ? checkedColor : homeColors.border,

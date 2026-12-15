@@ -51,14 +51,14 @@ const attachImagesToEntities = (entities: NamedEntity[], imageMap: Map<string, s
   entities.map((entity) => ({ ...entity, image: imageMap.get(entity.id) }));
 
 export const ItemsSection = (props: ItemsSectionProps) => {
-  const { profile, writeDb } = useSpace();
+  const { profile, writeDb, canEdit } = useSpace();
   const imageDb = {
     add: writeDb.addImage,
     update: writeDb.updateImage,
     delete: writeDb.deleteImage,
   };
-  const imageActions = useEntityImageActions("packingLists", imageDb);
-  const itemImageActions = useEntityImageActions("packItems", imageDb);
+  const imageActions = useEntityImageActions("packingLists", imageDb, canEdit);
+  const itemImageActions = useEntityImageActions("packItems", imageDb, canEdit);
   const list = props.selection.selectedList;
   const { optimisticItems, toggleCategory, toggleItem, toggleMemberPacked, toggleAllMembers, undo, canUndo } =
     useOptimisticItems(props.itemsState.items, list?.id);
@@ -163,10 +163,11 @@ export const ItemsSection = (props: ItemsSectionProps) => {
         onClose={addItemDialog.closeKitPicker}
         onAdd={addItemDialog.addKits}
       />
-      <ListNotesSheet state={notesSheet} />
+      <ListNotesSheet state={notesSheet} readOnly={!canEdit} />
       {imageActions.viewerState && (
         <ImageViewerModal
           visible={true}
+          readOnly={!canEdit}
           imageUrl={imageActions.viewerState.image.url}
           loading={imageActions.modalLoading}
           connectedLabel={displayName}
@@ -182,6 +183,7 @@ export const ItemsSection = (props: ItemsSectionProps) => {
       {itemImageActions.viewerState && (
         <ImageViewerModal
           visible={true}
+          readOnly={!canEdit}
           imageUrl={itemImageActions.viewerState.image.url}
           loading={itemImageActions.modalLoading}
           connectedLabel={optimisticItems.find((i) => i.id === itemImageActions.viewerState?.entityId)?.name}

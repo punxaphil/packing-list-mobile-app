@@ -12,6 +12,7 @@ type Props = {
   showArchived: boolean;
   hasArchived: boolean;
   onToggleArchived: () => void;
+  canEdit?: boolean;
 };
 
 const theme = {
@@ -23,13 +24,23 @@ const theme = {
   "--list-header-knob": homeColors.surface,
 } as CSSProperties;
 
-export const ListHeader = ({ onAdd, onBulkEdit, bulkEditing, showArchived, hasArchived, onToggleArchived }: Props) => (
+export const ListHeader = ({
+  onAdd,
+  onBulkEdit,
+  bulkEditing,
+  showArchived,
+  hasArchived,
+  onToggleArchived,
+  canEdit = true,
+}: Props) => (
   <div className="list-header" style={theme}>
-    <button type="button" className="list-header-create" onClick={onAdd} aria-label={homeCopy.createList}>
-      {listCopy.createList}
-    </button>
+    {canEdit && (
+      <button type="button" className="list-header-create" onClick={onAdd} aria-label={homeCopy.createList}>
+        {listCopy.createList}
+      </button>
+    )}
     <span className="list-header-spacer" />
-    <MultiEditButton label={listCopy.bulkEdit} onPress={onBulkEdit} disabled={bulkEditing} />
+    {canEdit && <MultiEditButton label={listCopy.bulkEdit} onPress={onBulkEdit} disabled={bulkEditing} />}
     {hasArchived && (
       <label className="list-header-archive">
         <span>{listCopy.archivedPlural}</span>
