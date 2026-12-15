@@ -128,12 +128,21 @@ const toArrayOp = (op: ReadonlyListOp) => ("union" in op ? arrayUnion(...op.unio
  * any pending invite's role in one batch, so a not-yet-accepted invitee
  * also gets the new role when they accept.
  */
-export async function setMemberReadonly(spaceId: string, email: string, userId: string | undefined, readonly: boolean) {
+export async function setMemberReadonly(
+  spaceId: string,
+  email: string,
+  userId: string | undefined,
+  readonly: boolean,
+  ownerEmail: string
+) {
   const ops = readonlyToggleOps(email, userId, readonly);
+  // Constrain by fromEmail so the invite read rules (sender or recipient)
+  // can prove every result is readable; the owner sent the invite.
   const pendingInvites = await getDocs(
     query(
       collection(firestore, INVITES),
       where("spaceId", "==", spaceId),
+      where("fromEmail", "==", ownerEmail.trim().toLowerCase()),
       where("toEmail", "==", email.trim().toLowerCase()),
       where("status", "==", "pending")
     )

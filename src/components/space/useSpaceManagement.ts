@@ -46,7 +46,7 @@ export function useSpaceManagement(onBack: () => void) {
     async (email: string, readonly: boolean) => {
       if (!isOwner || email.toLowerCase() === currentEmail.toLowerCase()) return;
       const userId = await findUserIdByEmail(email);
-      await setMemberReadonly(spaceId, email, userId, readonly);
+      await setMemberReadonly(spaceId, email, userId, readonly, currentEmail);
     },
     [isOwner, currentEmail, spaceId]
   );

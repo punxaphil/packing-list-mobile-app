@@ -65,13 +65,18 @@ service cloud.firestore {
                  || request.auth.uid in request.resource.data.get('readonlyMembers', []));
     }
 
-    // A member leaving: the update only removes their own entries. This is
-    // the one write a readonly member may make to the space document.
+    // A member leaving: the update only removes their own entries, and
+    // their email must be gone afterwards. Otherwise a readonly member
+    // could drop their readonly markings, keep the email, and re-join as
+    // an editor via isSelfJoin. Rejoining requires a new invite.
+    // This is the one write a readonly member may make to the space doc.
     function isSelfLeave() {
       return isSpaceMember(resource.data)
              && request.resource.data.diff(resource.data).affectedKeys()
                   .hasOnly(['members', 'memberEmails', 'readonlyMembers', 'readonlyMemberEmails'])
              && !(request.auth.uid in request.resource.data.get('members', []))
+             && !emailIn(request.resource.data.get('memberEmails', []))
+             && !emailIn(request.resource.data.get('readonlyMemberEmails', []))
              && onlySelfChanged('members', [request.auth.uid])
              && onlySelfChanged('memberEmails', [authEmail(), authEmail().lower()])
              && onlySelfChanged('readonlyMembers', [request.auth.uid])
