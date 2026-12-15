@@ -35,10 +35,15 @@
   transform: translateY(-50%);
 }
 .app-checkbox:disabled {
-  opacity: 0.45;
+  /* Still muted, but a readonly checkbox carries information: packed and
+     unpacked must stay clearly distinguishable. */
+  opacity: 0.7;
   cursor: not-allowed;
 }
 .app-checkbox:focus-visible {
   outline: 2px solid var(--checkbox-color);
   outline-offset: 2px;
+}
+.app-checkbox:disabled:not(:checked):not(:indeterminate) {
+  border-color: color-mix(in srgb, var(--checkbox-text) 35%, transparent);
 }

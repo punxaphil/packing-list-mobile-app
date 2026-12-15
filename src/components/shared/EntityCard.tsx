@@ -55,7 +55,7 @@ export const EntityCard = (props: EntityCardProps) => {
             imageUrl={props.image?.url}
             loading={props.imageLoading}
             hidePlaceholder={props.hideImagePlaceholder}
-            disabled={props.readOnly}
+            disabled={props.readOnly && !props.image?.url}
             onPress={props.onImagePress}
             copy={props.copy}
           />

@@ -47,6 +47,7 @@ type CategorySectionProps = {
   lists: NamedEntity[];
   currentListId: string;
   isTemplateList: boolean;
+  canEdit: boolean;
   search: SearchState;
   drag: ReturnType<typeof useDragState>;
   layouts: Record<string, RowLayout>;
@@ -167,6 +168,7 @@ const CategorySectionImpl = (props: CategorySectionProps) => {
   return (
     <div
       ref={sectionRef}
+      className="entry-card-row"
       style={{
         position: "relative",
         display: "flex",
@@ -184,6 +186,7 @@ const CategorySectionImpl = (props: CategorySectionProps) => {
         imageUrl={categoryImageUrl}
         checkboxColor={checkboxColor}
         isTemplateList={props.isTemplateList}
+        canEdit={props.canEdit}
         onAdd={onAdd}
         onToggleCategory={handleCategoryToggle}
         pendingToggle={pendingToggle}
@@ -199,7 +202,7 @@ const CategorySectionImpl = (props: CategorySectionProps) => {
         onOpenMoveCategory={setMoveItem}
         onOpenCopyToList={setCopyItem}
         onOpenRenameItem={openRenameItem}
-        checkboxDisabled={props.isTemplateList}
+        checkboxDisabled={props.isTemplateList || !props.canEdit}
       />
       {pendingToggle !== null && (
         <div style={{ position: "absolute", inset: 0, backgroundColor: homeColors.categoryPending }} />
@@ -297,6 +300,7 @@ const areSectionPropsEqual = (prev: CategorySectionProps, next: CategorySectionP
   }
   if (prev.color !== next.color) return false;
   if (prev.isTemplateList !== next.isTemplateList) return false;
+  if (prev.canEdit !== next.canEdit) return false;
   if (prev.search.currentMatchId !== next.search.currentMatchId) return false;
   if (prev.drag.snapshot?.id !== next.drag.snapshot?.id) return false;
   if (prev.drag.snapshot?.offsetY !== next.drag.snapshot?.offsetY) return false;
@@ -372,7 +376,8 @@ const CategoryItems = (props: CategoryItemsProps) => {
           key={item.id}
           item={item}
           columnCount={columnCount}
-          dragDisabled={columnCount > 1}
+          dragDisabled={columnCount > 1 || !props.canEdit}
+          canEdit={props.canEdit}
           color={props.color}
           checkboxColor={props.checkboxColor}
           initialsMap={initialsMap}

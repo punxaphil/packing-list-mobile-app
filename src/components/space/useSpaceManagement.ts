@@ -8,18 +8,21 @@ import {
   findUserIdByEmail,
   removeEmailFromSpace,
   removeSpaceFromProfile,
+  setMemberReadonly,
   updateSpaceName,
 } from "~/services/spaceDatabase.ts";
+import { isSpaceOwner } from "~/services/spaceRole.ts";
 import { finalizeUserRemoval, unassignUserFromPackItems } from "~/services/userMemberSync.ts";
+import type { SpaceRole } from "~/types/Space.ts";
 import { showActionSheet } from "../home/showActionSheet.ts";
 import { SPACE_MGMT_COPY } from "./spaceMgmtCopy.ts";
 
 export function useSpaceManagement(onBack: () => void) {
-  const { activeSpace, spaceId, profile, switchSpace, suppressRemovalAlert } = useSpace();
+  const { activeSpace, spaceId, profile, switchSpace, suppressRemovalAlert, isReadonly, canEdit } = useSpace();
   const { sendInvite } = useInvites();
   const currentEmail = profile?.email ?? "";
-  const isPersonalSpace = spaceId === profile?.personalSpaceId;
-  const isOwner = activeSpace?.ownerId === profile?.id;
+  const isPersonalSpace = !!profile && spaceId === profile.personalSpaceId;
+  const isOwner = isSpaceOwner(activeSpace, profile?.id);
 
   const rename = useCallback(
     async (name: string) => {
@@ -29,20 +32,30 @@ export function useSpaceManagement(onBack: () => void) {
   );
 
   const invite = useCallback(
-    async (email: string) => {
+    async (email: string, role: SpaceRole) => {
+      if (!isOwner) return false;
       const exists = await findUserIdByEmail(email);
       if (!exists) return false;
-      await sendInvite(email);
+      await sendInvite(email, role);
       return true;
     },
-    [sendInvite]
+    [isOwner, sendInvite]
+  );
+
+  const setUserReadonly = useCallback(
+    async (email: string, readonly: boolean) => {
+      if (!isOwner || email.toLowerCase() === currentEmail.toLowerCase()) return;
+      const userId = await findUserIdByEmail(email);
+      await setMemberReadonly(spaceId, email, userId, readonly, currentEmail);
+    },
+    [isOwner, currentEmail, spaceId]
   );
 
   const removeUser = useCallback(
     (email: string) =>
       runBusyOperation(
         async () => {
-          if (!activeSpace) return;
+          if (!activeSpace || !isOwner) return;
           const userId = await findUserIdByEmail(email);
           if (!userId) {
             await removeEmailFromSpace(spaceId, email);
@@ -53,7 +66,7 @@ export function useSpaceManagement(onBack: () => void) {
         },
         { message: "removingUser" }
       ),
-    [activeSpace, spaceId]
+    [activeSpace, isOwner, spaceId]
   );
 
   const switchToFallbackSpace = useCallback(() => {
@@ -68,14 +81,20 @@ export function useSpaceManagement(onBack: () => void) {
         async () => {
           const userId = getUserId();
           suppressRemovalAlert.current = true;
-          await unassignUserFromPackItems(spaceId, userId);
-          await finalizeUserRemoval(spaceId, userId, currentEmail);
+          if (isReadonly) {
+            // Readonly users cannot write subcollections, so leaving only
+            // removes them from the space document itself.
+            await finalizeUserRemoval(spaceId, userId, currentEmail, { skipMemberDocuments: true });
+          } else {
+            await unassignUserFromPackItems(spaceId, userId);
+            await finalizeUserRemoval(spaceId, userId, currentEmail);
+          }
           switchToFallbackSpace();
           onBack();
         },
         { message: "leavingSpace" }
       ),
-    [spaceId, currentEmail, onBack, switchToFallbackSpace, suppressRemovalAlert]
+    [spaceId, currentEmail, onBack, switchToFallbackSpace, suppressRemovalAlert, isReadonly]
   );
 
   const getDeleteError = useCallback(() => {
@@ -102,6 +121,7 @@ export function useSpaceManagement(onBack: () => void) {
   );
 
   const confirmDelete = useCallback(() => {
+    if (!isOwner) return;
     const error = getDeleteError();
     if (error) {
       showActionSheet(error, [{ text: SPACE_MGMT_COPY.cancel, style: "cancel" }]);
@@ -111,16 +131,18 @@ export function useSpaceManagement(onBack: () => void) {
       { text: SPACE_MGMT_COPY.confirm, style: "destructive", onPress: deleteCurrentSpace },
       { text: SPACE_MGMT_COPY.cancel, style: "cancel" },
     ]);
-  }, [getDeleteError, deleteCurrentSpace]);
+  }, [isOwner, getDeleteError, deleteCurrentSpace]);
 
   return {
     rename,
     invite,
+    setUserReadonly,
     removeUser,
     leave,
     confirmDelete,
     currentEmail,
     isPersonalSpace,
     isOwner,
+    canEdit,
   };
 }

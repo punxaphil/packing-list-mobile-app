@@ -18,6 +18,8 @@ type SpaceCopy = {
   invitePrompt: string;
   inviteConfirm: string;
   inviteSent: string;
+  readOnlyAccess: string;
+  fullAccess: string;
 };
 
 export const spaceCopy = translatedCopy<SpaceCopy>("space");

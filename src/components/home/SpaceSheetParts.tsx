@@ -1,9 +1,11 @@
 import type { CSSProperties } from "react";
 import "@mdi/font/css/materialdesignicons.css";
+import { inviteRole } from "~/services/spaceRole.ts";
 import type { SpaceInvite } from "~/types/SpaceInvite.ts";
 import { Button } from "../shared/Button.tsx";
 import { MemberAvatars } from "./MemberAvatars.tsx";
 import type { MemberInfo } from "./memberInfo.ts";
+import { ReadonlyIcon } from "./ReadonlyIcon.tsx";
 import { spaceCopy } from "./spaceCopy.ts";
 import { homeColors } from "./theme.ts";
 
@@ -11,21 +13,31 @@ export { SpaceSheetHeader } from "./SpaceSheetHeader.tsx";
 
 import "./spaceSheetParts.css";
 
-export const SpaceNameRow = ({ name, onRename }: { name: string; onRename: () => void }) => (
+export const SpaceNameRow = ({
+  name,
+  onRename,
+  canRename = true,
+}: {
+  name: string;
+  onRename: () => void;
+  canRename?: boolean;
+}) => (
   <div className="space-name-row">
     <span title={name} style={{ color: homeColors.text }}>
       {name}
     </span>
-    <button
-      type="button"
-      className="space-sheet-icon"
-      onClick={onRename}
-      aria-label={spaceCopy.renamePrompt}
-      title={spaceCopy.renamePrompt}
-      style={{ color: homeColors.muted }}
-    >
-      <span className="mdi mdi-pencil-outline" aria-hidden="true" />
-    </button>
+    {canRename && (
+      <button
+        type="button"
+        className="space-sheet-icon"
+        onClick={onRename}
+        aria-label={spaceCopy.renamePrompt}
+        title={spaceCopy.renamePrompt}
+        style={{ color: homeColors.muted }}
+      >
+        <span className="mdi mdi-pencil-outline" aria-hidden="true" />
+      </button>
+    )}
   </div>
 );
 
@@ -67,32 +79,41 @@ export const InviteSection = ({
           key={`${inv.spaceId}-${inv.fromEmail}`}
           label={`${inv.spaceName} — ${spaceCopy.inviteFrom} ${inv.fromEmail}`}
           onPress={() => void onAccept(inv)}
+          trailing={inviteRole(inv) === "readonly" ? <ReadonlyIcon /> : undefined}
         />
       ))}
     </>
   );
 };
 
-export const SpaceRow = ({ label, onPress, members }: SpaceRowProps) => (
-  <button
-    type="button"
-    className="space-sheet-row"
-    style={
-      {
-        color: homeColors.text,
-        "--space-row-background": homeColors.rowBg,
-        "--space-row-pressed": homeColors.rowPressed,
-      } as CSSProperties
-    }
-    onClick={onPress}
-  >
-    <span className="space-sheet-row-label">{label}</span>
-    {members && <MemberAvatars members={members} />}
-  </button>
-);
+export const SpaceRow = ({ label, onPress, members, trailing }: SpaceRowProps) => {
+  const style = {
+    color: homeColors.text,
+    "--space-row-background": homeColors.rowBg,
+    "--space-row-pressed": homeColors.rowPressed,
+  } as CSSProperties;
+  if (trailing) {
+    return (
+      <div className="space-sheet-row" style={style}>
+        <button type="button" className="space-sheet-row-main" onClick={onPress}>
+          <span className="space-sheet-row-label">{label}</span>
+          {members && <MemberAvatars members={members} />}
+        </button>
+        {trailing}
+      </div>
+    );
+  }
+  return (
+    <button type="button" className="space-sheet-row" style={style} onClick={onPress}>
+      <span className="space-sheet-row-label">{label}</span>
+      {members && <MemberAvatars members={members} />}
+    </button>
+  );
+};
 
 type SpaceRowProps = {
   label: string;
   onPress: () => void;
   members?: MemberInfo[];
+  trailing?: React.ReactNode;
 };

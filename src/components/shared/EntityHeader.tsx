@@ -1,6 +1,7 @@
 import i18next from "i18next";
 import type { CSSProperties } from "react";
 import { commonCopy } from "../home/copy.ts";
+import { ReadonlyIcon } from "../home/ReadonlyIcon.tsx";
 import { homeColors } from "../home/theme.ts";
 import { MultiEditButton } from "./MultiEditButton.tsx";
 import "./entityHeader.css";
@@ -13,6 +14,7 @@ type Props = {
   bulkEditing: boolean;
   sortByAlpha: boolean;
   onToggleSort: () => void;
+  canEdit?: boolean;
 };
 
 export const EntityHeader = ({
@@ -23,13 +25,18 @@ export const EntityHeader = ({
   bulkEditing,
   sortByAlpha,
   onToggleSort,
+  canEdit = true,
 }: Props) => (
   <div className="entity-actions" style={{ color: homeColors.muted }}>
-    <button className="entity-actions-add" type="button" onClick={onAdd}>
-      {addLabel}
-    </button>
+    {canEdit ? (
+      <button className="entity-actions-add" type="button" onClick={onAdd}>
+        {addLabel}
+      </button>
+    ) : (
+      <ReadonlyIcon />
+    )}
     <span className="entity-actions-spacer" />
-    <MultiEditButton label={bulkEditLabel} onPress={onBulkEdit} disabled={bulkEditing} />
+    {canEdit && <MultiEditButton label={bulkEditLabel} onPress={onBulkEdit} disabled={bulkEditing} />}
     <label className="entity-sort">
       <span>{sortByAlpha ? "A-Z" : commonCopy.rank}</span>
       <input

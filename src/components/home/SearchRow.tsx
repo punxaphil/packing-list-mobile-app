@@ -16,10 +16,22 @@ type Props = {
   onClose: () => void;
   onUndo: () => void;
   canUndo: boolean;
+  canEdit?: boolean;
 };
 
 export const SearchRow = (props: Props) => {
-  const { localText, search, inputRef, onTextChange, onClearSearch, onSubmitSearch, onClose, onUndo, canUndo } = props;
+  const {
+    localText,
+    search,
+    inputRef,
+    onTextChange,
+    onClearSearch,
+    onSubmitSearch,
+    onClose,
+    onUndo,
+    canUndo,
+    canEdit = true,
+  } = props;
   const { t } = useTranslation();
   const hasText = localText.length > 0;
   const hasMatches = search.totalMatches > 0;
@@ -57,7 +69,7 @@ export const SearchRow = (props: Props) => {
         )}
         {hasText && <QuickRowIconButton name="close-circle" label={t("search.clear")} onPress={onClearSearch} />}
       </div>
-      <QuickRowIconButton name="undo" label={commonCopy.undo} onPress={onUndo} disabled={!canUndo} />
+      {canEdit && <QuickRowIconButton name="undo" label={commonCopy.undo} onPress={onUndo} disabled={!canUndo} />}
       <QuickRowIconButton name="close" label={t("search.close")} onPress={onClose} />
     </div>
   );

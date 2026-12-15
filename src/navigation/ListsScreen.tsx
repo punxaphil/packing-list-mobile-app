@@ -2,20 +2,23 @@ import { ListSection } from "~/components/home/ListSection";
 import { AppLoadingState } from "~/components/shared/AppLoadingState.tsx";
 import { useSpaceSwitchLoader } from "~/hooks/useSpaceSwitchLoader.ts";
 import { AppProvider, useApp } from "~/providers/AppProvider";
+import { useSpace } from "~/providers/SpaceContext.ts";
 import { getAppState } from "./appState";
 import { pushProfile, switchToItemsTab } from "./navigation";
 import { ScreenFrame } from "./ScreenFrame.tsx";
 
 function ListsContent() {
   const { email, lists, listsLoading, selection, spaceId } = useApp();
-  const showLoader = useSpaceSwitchLoader(spaceId, listsLoading);
+  const { spaceLoading } = useSpace();
+  const loading = listsLoading || spaceLoading;
+  const showLoader = useSpaceSwitchLoader(spaceId, loading);
 
   const handleListSelect = (id: string) => {
     selection.select(id);
     switchToItemsTab();
   };
 
-  if (listsLoading) return showLoader ? <AppLoadingState variant="screen" /> : null;
+  if (loading) return showLoader ? <AppLoadingState variant="screen" /> : null;
 
   return (
     <ListSection

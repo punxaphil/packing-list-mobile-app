@@ -1,6 +1,7 @@
 import { useCallback, useState } from "react";
 import { useInvites } from "~/providers/InviteContext.ts";
 import { useSpace } from "~/providers/SpaceContext.ts";
+import type { SpaceRole } from "~/types/Space.ts";
 import type { SpaceInvite } from "~/types/SpaceInvite.ts";
 import { useSpaceManagement } from "../space/useSpaceManagement.ts";
 import type { SpaceSheetSubDialog } from "./SpaceSheetContent.tsx";
@@ -12,6 +13,7 @@ export function useSpaceSheet(onClose: () => void) {
   const [subDialog, setSubDialog] = useState<SpaceSheetSubDialog>("none");
   const [promptValue, setPromptValue] = useState("");
   const [creatingSpace, setCreatingSpace] = useState(false);
+  const [inviteRole, setInviteRole] = useState<SpaceRole>("editor");
   const { memberData, memberInfoBySpaceId } = useSpaceMemberInfo(spaces);
   const mgmt = useSpaceManagement(onClose);
 
@@ -58,6 +60,7 @@ export function useSpaceSheet(onClose: () => void) {
 
   const handleInvite = useCallback(() => {
     setPromptValue("");
+    setInviteRole("editor");
     setSubDialog("invite");
   }, []);
 
@@ -65,6 +68,15 @@ export function useSpaceSheet(onClose: () => void) {
 
   const imagesByEmail = memberData.imagesByEmail;
   const ownerEmail = activeSpace ? memberData.emailById[activeSpace.ownerId] : undefined;
+  // Badge source: email marking (set at invite time) plus user-id marking
+  // (set at accept time, lifted only when an editor invite is accepted).
+  const readonlyEmails = [
+    ...(activeSpace?.readonlyMemberEmails ?? []),
+    ...(activeSpace?.readonlyMembers ?? []).flatMap((id) => {
+      const email = memberData.emailById[id];
+      return email ? [email] : [];
+    }),
+  ];
 
   return {
     spaces,
@@ -79,8 +91,11 @@ export function useSpaceSheet(onClose: () => void) {
     promptValue,
     setPromptValue,
     creatingSpace,
+    inviteRole,
+    setInviteRole,
     imagesByEmail,
     ownerEmail,
+    readonlyEmails,
     memberInfoBySpaceId,
     resetSubDialog,
     handleAccept,

@@ -51,14 +51,14 @@ const attachImagesToEntities = (entities: NamedEntity[], imageMap: Map<string, s
   entities.map((entity) => ({ ...entity, image: imageMap.get(entity.id) }));
 
 export const ItemsSection = (props: ItemsSectionProps) => {
-  const { profile, writeDb } = useSpace();
+  const { profile, writeDb, canEdit } = useSpace();
   const imageDb = {
     add: writeDb.addImage,
     update: writeDb.updateImage,
     delete: writeDb.deleteImage,
   };
-  const imageActions = useEntityImageActions("packingLists", imageDb);
-  const itemImageActions = useEntityImageActions("packItems", imageDb);
+  const imageActions = useEntityImageActions("packingLists", imageDb, canEdit);
+  const itemImageActions = useEntityImageActions("packItems", imageDb, canEdit);
   const list = props.selection.selectedList;
   const { optimisticItems, toggleCategory, toggleItem, toggleMemberPacked, toggleAllMembers, undo, canUndo } =
     useOptimisticItems(props.itemsState.items, list?.id);
@@ -113,7 +113,7 @@ export const ItemsSection = (props: ItemsSectionProps) => {
     list?.id
   );
   const renameDialog = useRenameDialog(list, props.lists, renameList);
-  const notesSheet = useListNotes(list, writeDb);
+  const notesSheet = useListNotes(list, writeDb, canEdit);
   const bulkEdit = useBulkEdit(optimisticItems, writeDb);
   if (!list) return null;
   const displayName = list.name?.trim() ? list.name : HOME_COPY.detailHeader;
@@ -163,10 +163,11 @@ export const ItemsSection = (props: ItemsSectionProps) => {
         onClose={addItemDialog.closeKitPicker}
         onAdd={addItemDialog.addKits}
       />
-      <ListNotesSheet state={notesSheet} />
+      <ListNotesSheet state={notesSheet} readOnly={!canEdit} />
       {imageActions.viewerState && (
         <ImageViewerModal
           visible={true}
+          readOnly={!canEdit}
           imageUrl={imageActions.viewerState.image.url}
           loading={imageActions.modalLoading}
           connectedLabel={displayName}
@@ -182,6 +183,7 @@ export const ItemsSection = (props: ItemsSectionProps) => {
       {itemImageActions.viewerState && (
         <ImageViewerModal
           visible={true}
+          readOnly={!canEdit}
           imageUrl={itemImageActions.viewerState.image.url}
           loading={itemImageActions.modalLoading}
           connectedLabel={optimisticItems.find((i) => i.id === itemImageActions.viewerState?.entityId)?.name}
@@ -427,7 +429,7 @@ const useAddItemDialog = (
   };
 };
 
-const useListNotes = (list: NamedEntity | null, writeDb: WriteDb): ListNotesState => {
+const useListNotes = (list: NamedEntity | null, writeDb: WriteDb, canEdit: boolean): ListNotesState => {
   const [visible, setVisible] = useState(false);
   const [notes, setNotes] = useState("");
   const [showNotes, setShowNotesLocal] = useState(false);
@@ -439,16 +441,16 @@ const useListNotes = (list: NamedEntity | null, writeDb: WriteDb): ListNotesStat
   }, [list?.notes, list?.showNotes]);
 
   const persist = useCallback(async () => {
-    if (!list) return;
+    if (!list || !canEdit) return;
     await writeDb.updatePackingListInfo(list.id, notes, showNotes, list.dueAt ?? null);
-  }, [list, notes, showNotes, writeDb]);
+  }, [list, notes, showNotes, writeDb, canEdit]);
 
   const updateNotes = useCallback(
     (value: string) => {
       setNotes(value);
-      if (list) void writeDb.updatePackingListInfo(list.id, value, showNotes, list.dueAt ?? null);
+      if (list && canEdit) void writeDb.updatePackingListInfo(list.id, value, showNotes, list.dueAt ?? null);
     },
-    [list, showNotes, writeDb]
+    [list, showNotes, writeDb, canEdit]
   );
 
   const close = useCallback(() => {
@@ -459,9 +461,9 @@ const useListNotes = (list: NamedEntity | null, writeDb: WriteDb): ListNotesStat
   const setShowNotes = useCallback(
     (value: boolean) => {
       setShowNotesLocal(value);
-      if (list) void writeDb.updatePackingListInfo(list.id, notes, value, list.dueAt ?? null);
+      if (list && canEdit) void writeDb.updatePackingListInfo(list.id, notes, value, list.dueAt ?? null);
     },
-    [list, notes, writeDb]
+    [list, notes, writeDb, canEdit]
   );
 
   return { visible, notes, showNotes, open, close, setNotes: updateNotes, setShowNotes };

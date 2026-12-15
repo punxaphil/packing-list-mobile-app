@@ -8,6 +8,8 @@ import {
   subscribeToPendingInvites,
   updateInviteStatus,
 } from "~/services/spaceDatabase.ts";
+import { inviteRole } from "~/services/spaceRole.ts";
+import type { SpaceRole } from "~/types/Space.ts";
 import type { SpaceInvite } from "~/types/SpaceInvite.ts";
 import { InviteContext } from "./InviteContext.ts";
 import { useSpace } from "./SpaceContext.ts";
@@ -25,8 +27,10 @@ export function InviteProvider({ email, children }: Props) {
 
   const acceptInvite = useCallback(async (invite: SpaceInvite) => {
     const userId = getUserId();
+    // Join first: if that is refused (e.g. a stale invite superseded by a
+    // newer role), the invite stays pending instead of being lost.
+    await addMemberIdToSpace(invite.spaceId, userId, inviteRole(invite));
     await updateInviteStatus(invite.id, "accepted");
-    await addMemberIdToSpace(invite.spaceId, userId);
     await addSpaceToProfile(userId, invite.spaceId);
   }, []);
 
@@ -35,8 +39,11 @@ export function InviteProvider({ email, children }: Props) {
   }, []);
 
   const sendInvite = useCallback(
-    async (toEmail: string) => {
-      const normalizedEmail = toEmail.toLowerCase();
+    async (toEmail: string, role: SpaceRole) => {
+      const normalizedEmail = toEmail.trim().toLowerCase();
+      // Mark membership/role on the space before the invite becomes
+      // visible, so accepting it can never race ahead of the marking.
+      await addMemberEmailToSpace(spaceId, normalizedEmail, role);
       await createInvite({
         spaceId,
         spaceName: activeSpace?.name ?? "",
@@ -44,8 +51,8 @@ export function InviteProvider({ email, children }: Props) {
         toEmail: normalizedEmail,
         status: "pending",
         createdAt: Date.now(),
+        role,
       });
-      await addMemberEmailToSpace(spaceId, normalizedEmail);
     },
     [spaceId, activeSpace, email]
   );

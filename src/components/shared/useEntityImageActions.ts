@@ -11,7 +11,7 @@ type ImageDbOperations = {
 
 type ViewerState = { entityId: string; image: Image } | null;
 
-export const useEntityImageActions = (imageType: string, db: ImageDbOperations) => {
+export const useEntityImageActions = (imageType: string, db: ImageDbOperations, canEdit = true) => {
   const [viewerState, setViewerState] = useState<ViewerState>(null);
   const [textValue, setTextValue] = useState("");
   const [loadingEntityId, setLoadingEntityId] = useState<string | null>(null);
@@ -45,19 +45,20 @@ export const useEntityImageActions = (imageType: string, db: ImageDbOperations) 
   const handleImagePress = useCallback(
     (entityId: string, image?: Image) => {
       if (image) {
+        // Viewing an existing image is fine in a readonly space.
         setViewerState({ entityId, image });
         setTextValue(getEmojiValue(image.url) ?? "");
-      } else void pickPhoto(entityId);
+      } else if (canEdit) void pickPhoto(entityId);
     },
-    [pickPhoto]
+    [pickPhoto, canEdit]
   );
 
   const handleReplace = () => {
-    if (viewerState) void pickPhoto(viewerState.entityId, viewerState.image);
+    if (canEdit && viewerState) void pickPhoto(viewerState.entityId, viewerState.image);
   };
 
   const handleRemove = async () => {
-    if (viewerState) {
+    if (canEdit && viewerState) {
       await db.delete(viewerState.image.id);
       setViewerState(null);
     }
@@ -68,7 +69,7 @@ export const useEntityImageActions = (imageType: string, db: ImageDbOperations) 
     setTextValue("");
   };
   const submitText = async () => {
-    if (!viewerState) return;
+    if (!canEdit || !viewerState) return;
     const trimmed = textValue.trim();
     if (!trimmed) return;
     await saveValue(viewerState.entityId, toEmojiValue(trimmed), viewerState.image);
@@ -86,5 +87,6 @@ export const useEntityImageActions = (imageType: string, db: ImageDbOperations) 
     submitText,
     loadingEntityId,
     modalLoading,
+    canEdit,
   };
 };

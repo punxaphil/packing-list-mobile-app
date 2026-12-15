@@ -15,10 +15,11 @@ import {
   where,
   writeBatch,
 } from "firebase/firestore";
-import type { Space } from "~/types/Space.ts";
+import type { Space, SpaceRole } from "~/types/Space.ts";
 import type { SpaceInvite } from "~/types/SpaceInvite.ts";
 import type { UserProfile } from "~/types/UserProfile.ts";
 import { firestore, getUserId } from "./firebase.ts";
+import { isReadonlyEmail, isReadonlyInSpace, type ReadonlyListOp, readonlyToggleOps } from "./spaceRole.ts";
 
 const SPACES = "spaces";
 const USERS = "users";
@@ -43,25 +44,35 @@ export async function createSpace(name: string, email: string): Promise<Space> {
   return { id: ref.id, ...space };
 }
 
-export function subscribeToSpaces(spaceIds: string[], onUpdate: (spaces: Space[]) => void) {
+export function subscribeToSpaces(
+  spaceIds: string[],
+  onUpdate: (spaces: Space[], resolvedSpaceIds: ReadonlySet<string>) => void
+) {
   const unique = [...new Set(spaceIds)];
   if (!unique.length) {
-    onUpdate([]);
+    onUpdate([], new Set());
     return () => undefined;
   }
   const spaceMap = new Map<string, Space>();
+  const resolvedSpaceIds = new Set<string>();
+  const emit = () => onUpdate([...spaceMap.values()], new Set(resolvedSpaceIds));
   const unsubscribes = unique.map((id) =>
     onSnapshot(
       doc(firestore, SPACES, id),
       (snap) => {
+        resolvedSpaceIds.add(id);
         if (snap.exists()) {
           spaceMap.set(id, { id, ...snap.data() } as Space);
         } else {
           spaceMap.delete(id);
         }
-        onUpdate([...spaceMap.values()]);
+        emit();
       },
-      () => spaceMap.delete(id)
+      () => {
+        resolvedSpaceIds.add(id);
+        spaceMap.delete(id);
+        emit();
+      }
     )
   );
   return () => {
@@ -75,20 +86,76 @@ export async function updateSpaceName(spaceId: string, name: string) {
 
 export async function removeEmailFromSpace(spaceId: string, email: string) {
   await updateDoc(doc(firestore, SPACES, spaceId), {
-    memberEmails: arrayRemove(email),
+    memberEmails: arrayRemove(email, email.trim().toLowerCase()),
+    readonlyMemberEmails: arrayRemove(email, email.trim().toLowerCase()),
   });
 }
 
-export async function addMemberEmailToSpace(spaceId: string, email: string) {
+export async function addMemberEmailToSpace(spaceId: string, email: string, role: SpaceRole) {
+  // The email marking is set by the owner at invite time, and Firestore
+  // rules do not let the invited user change it when joining. That is what
+  // stops a readonly invitee from promoting themselves on accept. An
+  // existing member invited as editor keeps their readonly user-id marking
+  // (and badge) until they accept.
   await updateDoc(doc(firestore, SPACES, spaceId), {
     memberEmails: arrayUnion(email),
+    readonlyMemberEmails: role === "readonly" ? arrayUnion(email) : arrayRemove(email),
   });
 }
 
-export async function addMemberIdToSpace(spaceId: string, userId: string) {
-  await updateDoc(doc(firestore, SPACES, spaceId), {
-    members: arrayUnion(userId),
+export async function addMemberIdToSpace(spaceId: string, userId: string, role: SpaceRole) {
+  await updateDoc(
+    doc(firestore, SPACES, spaceId),
+    role === "readonly"
+      ? {
+          members: arrayUnion(userId),
+          readonlyMembers: arrayUnion(userId),
+        }
+      : {
+          members: arrayUnion(userId),
+          // Accepting an editor invite lifts a previous readonly role. The
+          // email marking was already removed by the owner at invite time.
+          readonlyMembers: arrayRemove(userId),
+        }
+  );
+}
+
+const toArrayOp = (op: ReadonlyListOp) => ("union" in op ? arrayUnion(...op.union) : arrayRemove(...op.remove));
+
+/**
+ * Owner toggling a member between full access and readonly, without
+ * removing and re-inviting them. Updates the space's readonly lists and
+ * any pending invite's role in one batch, so a not-yet-accepted invitee
+ * also gets the new role when they accept.
+ */
+export async function setMemberReadonly(
+  spaceId: string,
+  email: string,
+  userId: string | undefined,
+  readonly: boolean,
+  ownerEmail: string
+) {
+  const ops = readonlyToggleOps(email, userId, readonly);
+  // Constrain by fromEmail so the invite read rules (sender or recipient)
+  // can prove every result is readable; the owner sent the invite.
+  const pendingInvites = await getDocs(
+    query(
+      collection(firestore, INVITES),
+      where("spaceId", "==", spaceId),
+      where("fromEmail", "==", ownerEmail.trim().toLowerCase()),
+      where("toEmail", "==", email.trim().toLowerCase()),
+      where("status", "==", "pending")
+    )
+  );
+  const batch = writeBatch(firestore);
+  batch.update(doc(firestore, SPACES, spaceId), {
+    readonlyMemberEmails: toArrayOp(ops.emails),
+    ...(ops.members ? { readonlyMembers: toArrayOp(ops.members) } : {}),
   });
+  for (const invite of pendingInvites.docs) {
+    batch.update(invite.ref, { role: readonly ? "readonly" : "editor" });
+  }
+  await batch.commit();
 }
 
 export async function deleteSpace(spaceId: string) {
@@ -102,6 +169,17 @@ export async function moveListToSpace(sourceSpaceId: string, targetSpaceId: stri
   if (userEmail) {
     await ensureUserMemberId(sourceSpaceId, userId, userEmail);
     await ensureUserMemberId(targetSpaceId, userId, userEmail);
+  }
+  // Moving deletes from the source and writes to the target, so it needs
+  // edit access in both spaces.
+  const [sourceSpaceSnap, targetSpaceSnap] = await Promise.all([
+    getDoc(doc(firestore, SPACES, sourceSpaceId)),
+    getDoc(doc(firestore, SPACES, targetSpaceId)),
+  ]);
+  const sourceSpace = sourceSpaceSnap.data() as Space | undefined;
+  const targetSpace = targetSpaceSnap.data() as Space | undefined;
+  if (isReadonlyInSpace(sourceSpace, userId, userEmail) || isReadonlyInSpace(targetSpace, userId, userEmail)) {
+    throw new Error("Cannot move a list from or to a space where you can only read");
   }
 
   const listSnap = await getDoc(doc(firestore, SPACES, sourceSpaceId, "packingLists", listId));
@@ -231,6 +309,7 @@ export async function ensureUserMemberId(spaceId: string, userId: string, normal
   if (!hasEmail) return;
   await updateDoc(doc(firestore, SPACES, spaceId), {
     members: arrayUnion(userId),
+    ...(isReadonlyEmail(space, normalizedEmail) ? { readonlyMembers: arrayUnion(userId) } : {}),
   });
 }
 

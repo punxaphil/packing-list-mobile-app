@@ -1,0 +1,13 @@
+.readonly-icon {
+  flex: none;
+  padding: 6px;
+  border: 0;
+  background: none;
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+}
+.readonly-icon:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}

@@ -135,7 +135,9 @@
     "renameConfirm": "Byt namn",
     "invitePrompt": "Bjud in någon till detta space",
     "inviteConfirm": "Skicka",
-    "inviteSent": "Inbjudan skickad!"
+    "inviteSent": "Inbjudan skickad!",
+    "readOnlyAccess": "Endast läsrättigheter",
+    "fullAccess": "Fulla rättigheter"
   },
   "spaceMgmt": {
     "owner": "Ägare",

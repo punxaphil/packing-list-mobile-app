@@ -8,6 +8,15 @@ type SpaceContextValue = {
   spaces: Space[];
   activeSpace: Space | undefined;
   profile: UserProfile | undefined;
+  /** True when the current user may only read the active space. */
+  isReadonly: boolean;
+  canEdit: boolean;
+  /**
+   * True while the active space document is still loading and the user's
+   * role in it is unknown. Screens gate their content on this so edit
+   * affordances never flash before flipping to readonly.
+   */
+  spaceLoading: boolean;
   writeDb: WriteDb;
   switchSpace: (spaceId: string) => void;
   createNewSpace: (name: string) => Promise<Space>;

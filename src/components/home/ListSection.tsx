@@ -4,6 +4,7 @@ import { useSpace } from "~/providers/SpaceContext.ts";
 import { useTemplate } from "~/providers/TemplateContext.ts";
 import { runBusyOperation } from "~/services/busyOperation.ts";
 import { moveListToSpace } from "~/services/spaceDatabase.ts";
+import { isReadonlyInSpace } from "~/services/spaceRole.ts";
 import type { Image } from "~/types/Image.ts";
 import type { Space } from "~/types/Space.ts";
 import { hasDuplicateEntityName } from "../shared/entityValidation.ts";
@@ -41,14 +42,14 @@ type ListSectionProps = {
 };
 export const ListSection = (props: ListSectionProps) => {
   const { templateList } = useTemplate();
-  const { profile, spaces, spaceId, writeDb } = useSpace();
+  const { profile, spaces, spaceId, writeDb, canEdit } = useSpace();
   const { images } = useImages(spaceId);
   const imageDb = {
     add: writeDb.addImage,
     update: writeDb.updateImage,
     delete: writeDb.deleteImage,
   };
-  const imgActions = useEntityImageActions("packingLists", imageDb);
+  const imgActions = useEntityImageActions("packingLists", imageDb, canEdit);
   const listImages = useMemo(() => images.filter((img) => img.type === "packingLists"), [images]);
   const handleMoveToSpace = useCallback(
     (listId: string, targetSpaceId: string) =>
@@ -94,6 +95,7 @@ export const ListSection = (props: ListSectionProps) => {
         showArchived={showArchived}
         hasArchived={hasArchived}
         onToggleArchived={() => setShowArchived((v) => !v)}
+        canEdit={canEdit}
       />
       <ListScroll
         lists={filteredLists}
@@ -101,8 +103,11 @@ export const ListSection = (props: ListSectionProps) => {
         selectedId={props.selection.selectedId}
         actions={actions}
         colors={colors}
-        spaces={spaces}
+        spaces={spaces.filter(
+          (space) => space.id === spaceId || !isReadonlyInSpace(space, profile?.id, profile?.email)
+        )}
         currentSpaceId={spaceId}
+        canEdit={canEdit}
         onMoveToSpace={handleMoveToSpace}
         images={listImages}
         imageLoadingId={imgActions.loadingEntityId}
@@ -127,6 +132,7 @@ export const ListSection = (props: ListSectionProps) => {
       {imgActions.viewerState && (
         <ImageViewerModal
           visible={true}
+          readOnly={!canEdit}
           imageUrl={imgActions.viewerState.image.url}
           loading={imgActions.modalLoading}
           textValue={imgActions.textValue}
@@ -158,6 +164,7 @@ type ScrollProps = {
   drag: ReturnType<typeof useDragState>;
   onDrop: (snapshot: DragSnapshot, layouts: Record<string, RowLayout>) => void;
   onListSelect: (id: string) => void;
+  canEdit: boolean;
 };
 
 const ListScroll = ({
@@ -176,6 +183,7 @@ const ListScroll = ({
   drag,
   onDrop,
   onListSelect,
+  canEdit,
 }: ScrollProps) => {
   const listIds = lists.map((l) => l.id);
   const separatorIndices = useMemo(() => getSeparatorIndices(lists), [lists]);
@@ -209,6 +217,7 @@ const ListScroll = ({
               onDragMove={(offset: DragOffset) => drag.move(list.id, offset)}
               onDragEnd={() => drag.end((snapshot) => snapshot && onDrop(snapshot, layouts), layouts)}
               onSelect={onListSelect}
+              canEdit={canEdit}
             />
           </ListRow>
         ))}

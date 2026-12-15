@@ -15,6 +15,7 @@ import {
 } from "firebase/firestore";
 import { firestore } from "~/services/firebase.ts";
 import { withPackItemMembers } from "~/services/packItemState.ts";
+import { matchingEmails } from "~/services/spaceRole.ts";
 import type { NamedEntity } from "~/types/NamedEntity.ts";
 import type { PackItem } from "~/types/PackItem.ts";
 import type { Space } from "~/types/Space.ts";
@@ -103,18 +104,27 @@ export async function unassignUserFromPackItems(spaceId: string, userId: string)
   if (writes > 0) await batch.commit();
 }
 
-export async function finalizeUserRemoval(spaceId: string, userId: string, email: string): Promise<void> {
+export async function finalizeUserRemoval(
+  spaceId: string,
+  userId: string,
+  email: string,
+  options?: { skipMemberDocuments?: boolean }
+): Promise<void> {
   const spaceSnap = await getDoc(spaceDoc(spaceId));
-  const memberSnap = await getDocs(query(membersCol(spaceId), where("userId", "==", userId)));
+  // A readonly user leaving cannot delete member documents (subcollection
+  // writes are editors-only), so that path only updates the space document.
+  const memberSnap = options?.skipMemberDocuments
+    ? null
+    : await getDocs(query(membersCol(spaceId), where("userId", "==", userId)));
   const batch = writeBatch(firestore);
-  const normalizedEmail = email.trim().toLowerCase();
   const space = spaceSnap.data() as Space | undefined;
-  const emailsToRemove = (space?.memberEmails ?? []).filter((value) => value.trim().toLowerCase() === normalizedEmail);
   batch.update(spaceDoc(spaceId), {
     members: arrayRemove(userId),
-    memberEmails: arrayRemove(...emailsToRemove),
+    memberEmails: arrayRemove(...matchingEmails(space?.memberEmails, email)),
+    readonlyMembers: arrayRemove(userId),
+    readonlyMemberEmails: arrayRemove(...matchingEmails(space?.readonlyMemberEmails, email)),
   });
-  for (const memberDoc of memberSnap.docs) batch.delete(memberDoc.ref);
+  for (const memberDoc of memberSnap?.docs ?? []) batch.delete(memberDoc.ref);
   await batch.commit();
 
   try {

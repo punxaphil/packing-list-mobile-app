@@ -7,6 +7,7 @@ import { useMembers } from "~/hooks/useMembers";
 import { usePackingItems } from "~/hooks/usePackingItems";
 import { useSpaceSwitchLoader } from "~/hooks/useSpaceSwitchLoader.ts";
 import { AppProvider, useApp } from "~/providers/AppProvider";
+import { useSpace } from "~/providers/SpaceContext.ts";
 import { getAppState } from "./appState";
 import { pushListChanges, pushProfile, switchToListsTab } from "./navigation";
 import { ScreenFrame } from "./ScreenFrame.tsx";
@@ -17,7 +18,10 @@ function ItemsContent() {
   const membersState = useMembers(spaceId);
   const imagesState = useImages(spaceId);
   const itemsState = usePackingItems(spaceId, selection.selectedId);
-  const loading = listsLoading || itemsState.loading;
+  const { spaceLoading } = useSpace();
+  // Categories and members shape the sections and member badges, so wait for
+  // them too; otherwise they pop in after the items on tab switches.
+  const loading = listsLoading || itemsState.loading || categoriesState.loading || membersState.loading || spaceLoading;
   const showLoader = useSpaceSwitchLoader(spaceId, loading);
 
   if (loading) return showLoader ? <AppLoadingState variant="screen" /> : null;

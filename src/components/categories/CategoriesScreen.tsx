@@ -27,7 +27,7 @@ type CategoriesScreenProps = {
 };
 
 export const CategoriesScreen = ({ email, onProfile }: CategoriesScreenProps) => {
-  const { spaceId, writeDb, profile } = useSpace();
+  const { spaceId, writeDb, profile, canEdit, spaceLoading } = useSpace();
   const { categories } = useCategories(spaceId);
   const { images } = useImages(spaceId);
   const { counts: itemCounts } = useCategoryItemCounts();
@@ -63,8 +63,10 @@ export const CategoriesScreen = ({ email, onProfile }: CategoriesScreenProps) =>
   const sorted = sortByAlpha ? [...ordering.entities].sort((a, b) => a.name.localeCompare(b.name)) : ordering.entities;
   const colors = useRevisitOrderedColors(sorted, buildEntityColors);
   const categoryImages = images.filter((img) => img.type === "categories");
-  const imageActions = useEntityImageActions("categories", imageDb);
+  const imageActions = useEntityImageActions("categories", imageDb, canEdit);
   const hideImagePlaceholder = profile?.hideImagePlaceholder ?? false;
+
+  if (spaceLoading) return null;
 
   return (
     <div style={{ display: "flex", flex: 1, minHeight: 0 }}>
@@ -83,6 +85,7 @@ export const CategoriesScreen = ({ email, onProfile }: CategoriesScreenProps) =>
           bulkEditing={bulkEdit.busy}
           sortByAlpha={sortByAlpha}
           onToggleSort={() => setSortByAlpha(!sortByAlpha)}
+          canEdit={canEdit}
         />
         <EntityScroll
           entities={sorted}
@@ -92,13 +95,14 @@ export const CategoriesScreen = ({ email, onProfile }: CategoriesScreenProps) =>
           drag={drag}
           onDrop={ordering.drop}
           computeDropIndex={computeEntityDropIndex}
-          dragEnabled={!sortByAlpha}
+          dragEnabled={canEdit && !sortByAlpha}
+          readOnlyIds={canEdit ? undefined : new Set(sorted.map((category) => category.id))}
           itemCounts={itemCounts}
           images={categoryImages}
           onImagePress={imageActions.handleImagePress}
           imageLoading={imageActions.loadingEntityId}
-          hideImagePlaceholder={hideImagePlaceholder}
-          showImageMenuAction
+          hideImagePlaceholder={hideImagePlaceholder || !canEdit}
+          showImageMenuAction={canEdit}
         />
         <TextPromptDialog
           visible={creation.visible}
@@ -123,6 +127,7 @@ export const CategoriesScreen = ({ email, onProfile }: CategoriesScreenProps) =>
         {imageActions.viewerState && (
           <ImageViewerModal
             visible={true}
+            readOnly={!canEdit}
             imageUrl={imageActions.viewerState.image.url}
             title={CATEGORY_COPY.imageTitle}
             connectedLabel={categories.find((category) => category.id === imageActions.viewerState?.entityId)?.name}

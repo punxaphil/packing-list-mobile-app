@@ -8,9 +8,11 @@ import "./itemsListExtras.css";
 export const EmptyItems = ({
   onBrowseKits,
   onAddKit,
+  canEdit = true,
 }: {
   onBrowseKits: () => void;
   onAddKit: (kits: PackingKit[]) => Promise<void>;
+  canEdit?: boolean;
 }) => {
   const [addingKitId, setAddingKitId] = useState<string | null>(null);
   const handleAddKit = async (kit: PackingKit) => {
@@ -22,6 +24,7 @@ export const EmptyItems = ({
       setAddingKitId(null);
     }
   };
+  if (!canEdit) return <div className="items-empty items-empty-message">{homeCopy.emptyItems}</div>;
   return (
     <div className="items-empty">
       <span className="items-empty-message">{homeCopy.emptyItems}</span>

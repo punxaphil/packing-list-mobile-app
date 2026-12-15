@@ -31,7 +31,7 @@ type MembersScreenProps = {
 
 export const MembersScreen = ({ email, onProfile }: MembersScreenProps) => {
   const { show: showToast } = useToast();
-  const { spaceId, writeDb, profile } = useSpace();
+  const { spaceId, writeDb, profile, canEdit, spaceLoading } = useSpace();
   const { members } = useMembers(spaceId);
   const { images } = useImages(spaceId);
   const { counts: itemCounts } = useMemberItemCounts();
@@ -86,10 +86,15 @@ export const MembersScreen = ({ email, onProfile }: MembersScreenProps) => {
   const sorted = sortByAlpha ? [...ordering.entities].sort((a, b) => a.name.localeCompare(b.name)) : ordering.entities;
   const colors = useRevisitOrderedColors(sorted, buildEntityColors);
   const memberImages = images.filter((img) => img.type === "members");
-  const imageActions = useEntityImageActions("members", imageDb);
+  const imageActions = useEntityImageActions("members", imageDb, canEdit);
   const hideImagePlaceholder = profile?.hideImagePlaceholder ?? false;
-  const readOnlyIds = useMemo(() => new Set(members.filter((m) => m.userId).map((m) => m.id)), [members]);
+  const readOnlyIds = useMemo(
+    () => new Set(members.filter((m) => !canEdit || m.userId).map((m) => m.id)),
+    [members, canEdit]
+  );
   const moveTargets = moveSource ? sorted.filter((member) => member.id !== moveSource.id) : [];
+
+  if (spaceLoading) return null;
 
   return (
     <div style={{ display: "flex", flex: 1, minHeight: 0 }}>
@@ -108,6 +113,7 @@ export const MembersScreen = ({ email, onProfile }: MembersScreenProps) => {
           bulkEditing={bulkEdit.busy}
           sortByAlpha={sortByAlpha}
           onToggleSort={() => setSortByAlpha(!sortByAlpha)}
+          canEdit={canEdit}
         />
         <EntityScroll
           entities={sorted}
@@ -117,17 +123,19 @@ export const MembersScreen = ({ email, onProfile }: MembersScreenProps) => {
           drag={drag}
           onDrop={ordering.drop}
           computeDropIndex={computeEntityDropIndex}
-          dragEnabled={!sortByAlpha}
+          dragEnabled={canEdit && !sortByAlpha}
           readOnlyIds={readOnlyIds}
           itemCounts={itemCounts}
           images={memberImages}
           onImagePress={imageActions.handleImagePress}
           imageLoading={imageActions.loadingEntityId}
-          hideImagePlaceholder={hideImagePlaceholder}
-          showImageMenuAction
-          getMenuItems={(member) => [
-            { text: MEMBER_COPY.moveItems, onPress: () => openMoveItems(member), disabled: members.length < 2 },
-          ]}
+          hideImagePlaceholder={hideImagePlaceholder || !canEdit}
+          showImageMenuAction={canEdit}
+          getMenuItems={(member) =>
+            canEdit
+              ? [{ text: MEMBER_COPY.moveItems, onPress: () => openMoveItems(member), disabled: members.length < 2 }]
+              : []
+          }
         />
         <TextPromptDialog
           visible={creation.visible}
@@ -144,6 +152,7 @@ export const MembersScreen = ({ email, onProfile }: MembersScreenProps) => {
         {imageActions.viewerState && (
           <ImageViewerModal
             visible={true}
+            readOnly={!canEdit}
             imageUrl={imageActions.viewerState.image.url}
             title={MEMBER_COPY.imageTitle}
             connectedLabel={members.find((member) => member.id === imageActions.viewerState?.entityId)?.name}

@@ -4,6 +4,7 @@ import { commonCopy, homeCopy } from "./copy.ts";
 import type { AddItemDialogState } from "./ItemsPanel.tsx";
 import { listCopy } from "./listCopy.ts";
 import { QuickRowIconButton } from "./QuickRowIconButton.tsx";
+import { ReadonlyIcon } from "./ReadonlyIcon.tsx";
 import { HOME_COPY } from "./styles.ts";
 import { homeColors, homeSpacing } from "./theme.ts";
 import type { FilterDialogState } from "./useFilterDialog.ts";
@@ -19,6 +20,7 @@ type Props = {
   bulkEditing: boolean;
   onUndo: () => void;
   canUndo: boolean;
+  canEdit?: boolean;
 };
 
 export const DefaultQuickAddRow = ({
@@ -31,23 +33,28 @@ export const DefaultQuickAddRow = ({
   bulkEditing,
   onUndo,
   canUndo,
+  canEdit = true,
 }: Props) => {
   const { t } = useTranslation();
   return (
     <div className="quick-search-row" style={{ gap: homeSpacing.xs }}>
-      <button
-        className="quick-add-trigger"
-        type="button"
-        onClick={() => addDialog.open()}
-        style={{ color: homeColors.muted }}
-      >
-        {HOME_COPY.addItemQuick}
-      </button>
+      {canEdit ? (
+        <button
+          className="quick-add-trigger"
+          type="button"
+          onClick={() => addDialog.open()}
+          style={{ color: homeColors.muted }}
+        >
+          {HOME_COPY.addItemQuick}
+        </button>
+      ) : (
+        <ReadonlyIcon />
+      )}
       <div className="quick-search-actions" style={{ gap: homeSpacing.xs }}>
-        <QuickRowIconButton name="undo" label={commonCopy.undo} onPress={onUndo} disabled={!canUndo} />
+        {canEdit && <QuickRowIconButton name="undo" label={commonCopy.undo} onPress={onUndo} disabled={!canUndo} />}
         <QuickRowIconButton name="note-text-outline" label={listCopy.title} onPress={onNotes} active={hasNotes} />
         <QuickRowIconButton name="magnify" label={t("search.placeholder")} onPress={onSearch} />
-        <MultiEditButton label={homeCopy.bulkEdit} onPress={onBulkEdit} disabled={bulkEditing} />
+        {canEdit && <MultiEditButton label={homeCopy.bulkEdit} onPress={onBulkEdit} disabled={bulkEditing} />}
         <QuickRowIconButton
           name="filter-variant"
           label={t("filter.title")}

@@ -1,3 +1,5 @@
+import type { SpaceRole } from "./Space.ts";
+
 export type InviteStatus = "pending" | "accepted" | "declined";
 
 export interface SpaceInvite {
@@ -8,4 +10,6 @@ export interface SpaceInvite {
   toEmail: string;
   status: InviteStatus;
   createdAt: number;
+  // Absent on invites sent before roles existed; absence means "editor".
+  role?: SpaceRole;
 }

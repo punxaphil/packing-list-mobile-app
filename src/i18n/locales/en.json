@@ -135,7 +135,9 @@
     "renameConfirm": "Rename",
     "invitePrompt": "Invite someone to this space",
     "inviteConfirm": "Send",
-    "inviteSent": "Invitation sent!"
+    "inviteSent": "Invitation sent!",
+    "readOnlyAccess": "Read-only access",
+    "fullAccess": "Full access"
   },
   "spaceMgmt": {
     "owner": "Owner",

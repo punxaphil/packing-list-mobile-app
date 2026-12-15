@@ -36,6 +36,7 @@ export type ListCardProps = {
   onDragMove?: (offset: DragOffset) => void;
   onDragEnd?: () => void;
   onSelect: (id: string) => void;
+  canEdit?: boolean;
 };
 
 export const ListCard = (props: ListCardProps) => {
@@ -64,11 +65,11 @@ export const ListCard = (props: ListCardProps) => {
         }}
       >
         <div className="list-card-inner">
-          {!isTemplate && wrap(<DragHandle />)}
+          {!isTemplate && props.canEdit !== false && wrap(<DragHandle />)}
           <ListImage
             imageUrl={props.image?.url}
             loading={props.imageLoading}
-            hidePlaceholder={props.hideImagePlaceholder}
+            hidePlaceholder={props.hideImagePlaceholder || props.canEdit === false}
             onPress={() => props.onImagePress(props.list.id, props.image)}
           />
           <button
@@ -80,7 +81,14 @@ export const ListCard = (props: ListCardProps) => {
           >
             <ListCardText list={props.list} summary={summary} />
           </button>
-          {props.list.pinned && <PinButton onPress={() => void props.actions.onUnpin(props.list)} />}
+          {props.list.pinned &&
+            (props.canEdit === false ? (
+              <span className="list-card-pin" aria-hidden="true">
+                <span className="mdi mdi-pin-outline" aria-hidden="true" />
+              </span>
+            ) : (
+              <PinButton onPress={() => void props.actions.onUnpin(props.list)} />
+            ))}
           <ListMenuButton onPress={openMenu} />
         </div>
       </div>

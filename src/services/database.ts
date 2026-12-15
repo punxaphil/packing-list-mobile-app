@@ -168,7 +168,7 @@ async function logPackItemImageChange(spaceId: string, actor: ChangeActor | unde
   await logItemImage(spaceId, actor, await getPackItem(spaceId, typeId));
 }
 
-export function createWriteDb(spaceId: string, actor?: ChangeActor) {
+export function createWriteDb(spaceId: string, actor?: ChangeActor, canEdit = true) {
   const db = {
     ...createBulkPackItemOperations(spaceId, actor),
     addPackItem: async (
@@ -443,7 +443,54 @@ export function createWriteDb(spaceId: string, actor?: ChangeActor) {
       });
     },
   };
-  return db;
+  return canEdit ? db : guardReadonlyWriteDb(db);
 }
 
 export type WriteDb = ReturnType<typeof createWriteDb>;
+
+// Read methods stay available in a readonly space (list PDF sharing and
+// similar only read the source space). Everything else writes.
+const READ_METHODS = new Set([
+  "getFirstPackingList",
+  "getPackingList",
+  "getCategories",
+  "getImagesForEntities",
+  "getPackItemsForList",
+  "getPackItemsForAllPackingLists",
+]);
+
+// Write methods that return synchronously (batch builders); the rest
+// return promises, so their refusal is a rejected promise.
+const SYNC_WRITE_METHODS = new Set([
+  "initBatch",
+  "deletePackItemBatch",
+  "addCategoryBatch",
+  "addMemberBatch",
+  "updatePackItemBatch",
+  "addPackItemBatch",
+  "deletePackingListBatch",
+  "addPackingListBatch",
+  "updateCategoryBatch",
+]);
+
+export const READONLY_WRITE_ERROR = "This space is read-only for you; changes are not allowed";
+
+/**
+ * Safety net behind the UI: in a readonly space every writeDb write is
+ * refused with a clear error instead of reaching Firestore. The UI hides
+ * edit affordances, so reaching this means a missed button.
+ */
+export function guardReadonlyWriteDb<T extends Record<string, unknown>>(db: T): T {
+  return new Proxy(db, {
+    get(target, prop, receiver) {
+      const value = Reflect.get(target, prop, receiver);
+      if (typeof prop !== "string" || typeof value !== "function" || READ_METHODS.has(prop)) return value;
+      if (SYNC_WRITE_METHODS.has(prop)) {
+        return () => {
+          throw new Error(READONLY_WRITE_ERROR);
+        };
+      }
+      return () => Promise.reject(new Error(READONLY_WRITE_ERROR));
+    },
+  });
+}

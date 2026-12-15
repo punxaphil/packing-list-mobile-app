@@ -20,6 +20,7 @@ export type CategoryItemRowProps = {
   highlightOpacity?: ReturnType<typeof useFlashHighlight>["highlightOpacity"];
   hasOtherLists: boolean;
   checkboxDisabled: boolean;
+  canEdit: boolean;
   isCurrentMatch: boolean;
   onToggle: (item: PackItem) => void;
   onDeleteItem: (id: string) => void;
@@ -50,6 +51,7 @@ export const areRowPropsEqual = (prev: CategoryItemRowProps, next: CategoryItemR
   !!prev.highlightOpacity === !!next.highlightOpacity &&
   prev.hasOtherLists === next.hasOtherLists &&
   prev.checkboxDisabled === next.checkboxDisabled &&
+  prev.canEdit === next.canEdit &&
   prev.isCurrentMatch === next.isCurrentMatch &&
   prev.initialsMap === next.initialsMap &&
   prev.memberNames === next.memberNames &&

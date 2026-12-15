@@ -18,7 +18,7 @@ type DetailsProps = Pick<
   | "onToggleMemberPacked"
   | "onOpenRename"
   | "onOpenImagePicker"
-> & { checked: boolean; wrapItemText: boolean };
+> & { checked: boolean; wrapItemText: boolean; canEdit?: boolean };
 
 export const ItemRowDetails = ({
   item,
@@ -28,6 +28,7 @@ export const ItemRowDetails = ({
   memberImages,
   checkboxColor,
   onToggleMemberPacked,
+  canEdit = true,
   onOpenRename,
   onOpenImagePicker,
   checked,
@@ -52,13 +53,21 @@ export const ItemRowDetails = ({
         </button>
       )}
       <div className="item-row-content">
-        <button
-          type="button"
-          onClick={onOpenRename}
-          className={`item-row-name${checked ? " item-row-name-checked" : ""}${wrapItemText ? " item-row-name-wrap" : ""}`}
-        >
-          {item.name}
-        </button>
+        {canEdit ? (
+          <button
+            type="button"
+            onClick={onOpenRename}
+            className={`item-row-name${checked ? " item-row-name-checked" : ""}${wrapItemText ? " item-row-name-wrap" : ""}`}
+          >
+            {item.name}
+          </button>
+        ) : (
+          <span
+            className={`item-row-name${checked ? " item-row-name-checked" : ""}${wrapItemText ? " item-row-name-wrap" : ""}`}
+          >
+            {item.name}
+          </span>
+        )}
         <MemberInitials
           item={item}
           initialsMap={initialsMap}
@@ -66,6 +75,7 @@ export const ItemRowDetails = ({
           memberImages={memberImages}
           checkedColor={checkboxColor}
           onToggle={onToggleMemberPacked}
+          disabled={!canEdit}
         />
       </div>
       {url && (
