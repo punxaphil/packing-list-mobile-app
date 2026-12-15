@@ -1,4 +1,4 @@
-.invite-role-toggle {
+.role-toggle {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -6,17 +6,17 @@
   padding-block: 8px;
   cursor: pointer;
 }
-.invite-role-toggle-label {
+.role-toggle-label {
   display: flex;
   align-items: center;
   gap: 8px;
   font-size: 16px;
 }
-.invite-role-toggle-icon {
+.role-toggle-icon {
   font-size: 20px;
   line-height: 1;
 }
-.invite-role-switch {
+.role-switch {
   appearance: none;
   position: relative;
   width: 44px;
@@ -25,28 +25,28 @@
   margin: 0;
   border: 0;
   border-radius: 12px;
-  background: var(--invite-switch-off);
+  background: var(--role-switch-off);
   cursor: pointer;
   transition: background-color 160ms ease;
 }
-.invite-role-switch::after {
+.role-switch::after {
   position: absolute;
   top: 2px;
   left: 2px;
   width: 20px;
   height: 20px;
   border-radius: 50%;
-  background: var(--invite-switch-thumb);
+  background: var(--role-switch-thumb);
   content: "";
   transition: transform 160ms ease;
 }
-.invite-role-switch:checked {
-  background: var(--invite-switch-on);
+.role-switch:checked {
+  background: var(--role-switch-on);
 }
-.invite-role-switch:checked::after {
+.role-switch:checked::after {
   transform: translateX(20px);
 }
-.invite-role-switch:focus-visible {
-  outline: 2px solid var(--invite-switch-on);
+.role-switch:focus-visible {
+  outline: 2px solid var(--role-switch-on);
   outline-offset: 2px;
 }

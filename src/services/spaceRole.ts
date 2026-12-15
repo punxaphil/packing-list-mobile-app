@@ -40,6 +40,26 @@ export function isReadonlyEmail(space: Space | undefined, email: string): boolea
   return includesEmail(space.readonlyMemberEmails, email);
 }
 
+export type ReadonlyListOp = { union: string[] } | { remove: string[] };
+
+/**
+ * The readonly-list updates for toggling one member's role. Both the email
+ * marking and (when the account is known) the user-id marking move together,
+ * so the change takes effect immediately in both directions — unlike a
+ * re-invite, which only lifts readonly on accept. Removal lists the email
+ * as stored and lowercased, matching how invites store it.
+ */
+export function readonlyToggleOps(
+  email: string,
+  userId: string | undefined,
+  readonly: boolean
+): { emails: ReadonlyListOp; members?: ReadonlyListOp } {
+  const normalized = normalizeEmail(email);
+  const emails: ReadonlyListOp = readonly ? { union: [normalized] } : { remove: [...new Set([email, normalized])] };
+  if (!userId) return { emails };
+  return { emails, members: readonly ? { union: [userId] } : { remove: [userId] } };
+}
+
 /** Role granted by an invite; old invites without a role grant editor. */
 export function inviteRole(invite: Pick<SpaceInvite, "role">): SpaceRole {
   return invite.role === "readonly" ? "readonly" : "editor";

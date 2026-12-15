@@ -22,13 +22,17 @@ service cloud.firestore {
       return isSignedIn() && request.auth.uid in space.get('members', []);
     }
 
-    // "Bara läsa" members. Absent lists (spaces from before roles) mean
+    // Readonly members. Absent lists (spaces from before roles) mean
     // nobody is readonly. The owner is never readonly.
     function isSpaceReadonly(space) {
       return isSpaceMember(space)
              && space.ownerId != request.auth.uid
              && (request.auth.uid in space.get('readonlyMembers', [])
                  || emailIn(space.get('readonlyMemberEmails', [])));
+    }
+
+    function isSpaceOwner(space) {
+      return isSignedIn() && space.ownerId == request.auth.uid;
     }
 
     function isSpaceEditor(space) {
@@ -91,10 +95,15 @@ service cloud.firestore {
                     && request.auth.uid in request.resource.data.members
                     && request.resource.data.get('readonlyMembers', []).size() == 0
                     && request.resource.data.get('readonlyMemberEmails', []).size() == 0;
-      // Editors manage the space (rename, invite, remove users, change
-      // roles). Readonly members may only leave; invited users may only
-      // add themselves with the role they were invited with.
-      allow update: if isSpaceEditor(resource.data) || isSelfJoin() || isSelfLeave();
+      // The owner manages the space (invite, remove users, change roles —
+      // including the readonly lists). Editors may only rename it.
+      // Readonly members may only leave; invited users may only add
+      // themselves with the role they were invited with.
+      allow update: if isSpaceOwner(resource.data)
+                    || (isSpaceEditor(resource.data)
+                        && request.resource.data.diff(resource.data)
+                             .affectedKeys().hasOnly(['name']))
+                    || isSelfJoin() || isSelfLeave();
       allow delete: if isSignedIn() && request.auth.uid == resource.data.ownerId;
 
       match /{subcollection}/{docId} {
@@ -121,12 +130,18 @@ service cloud.firestore {
                     && request.resource.data.get('role', 'editor') in ['editor', 'readonly']
                     && get(/databases/$(database)/documents/spaces/$(request.resource.data.spaceId)).data.ownerId
                          == request.auth.uid;
-      // The recipient can only accept or decline a pending invite.
+      // The recipient can only accept or decline a pending invite. The
+      // space owner can only change a pending invite's role (toggling a
+      // not-yet-accepted invitee's rights from the user list).
       allow update: if isSignedIn() && authEmail() != null
-                    && resource.data.toEmail.lower() == authEmail().lower()
                     && resource.data.status == 'pending'
-                    && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
-                    && request.resource.data.status in ['accepted', 'declined'];
+                    && ((resource.data.toEmail.lower() == authEmail().lower()
+                         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
+                         && request.resource.data.status in ['accepted', 'declined'])
+                        || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['role'])
+                            && request.resource.data.get('role', 'editor') in ['editor', 'readonly']
+                            && get(/databases/$(database)/documents/spaces/$(resource.data.spaceId)).data.ownerId
+                                 == request.auth.uid));
     }
 
     match /feedback/{docId} {

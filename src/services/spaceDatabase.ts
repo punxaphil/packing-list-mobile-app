@@ -19,7 +19,7 @@ import type { Space, SpaceRole } from "~/types/Space.ts";
 import type { SpaceInvite } from "~/types/SpaceInvite.ts";
 import type { UserProfile } from "~/types/UserProfile.ts";
 import { firestore, getUserId } from "./firebase.ts";
-import { isReadonlyEmail, isReadonlyInSpace } from "./spaceRole.ts";
+import { isReadonlyEmail, isReadonlyInSpace, type ReadonlyListOp, readonlyToggleOps } from "./spaceRole.ts";
 
 const SPACES = "spaces";
 const USERS = "users";
@@ -118,6 +118,35 @@ export async function addMemberIdToSpace(spaceId: string, userId: string, role: 
           readonlyMembers: arrayRemove(userId),
         }
   );
+}
+
+const toArrayOp = (op: ReadonlyListOp) => ("union" in op ? arrayUnion(...op.union) : arrayRemove(...op.remove));
+
+/**
+ * Owner toggling a member between full access and readonly, without
+ * removing and re-inviting them. Updates the space's readonly lists and
+ * any pending invite's role in one batch, so a not-yet-accepted invitee
+ * also gets the new role when they accept.
+ */
+export async function setMemberReadonly(spaceId: string, email: string, userId: string | undefined, readonly: boolean) {
+  const ops = readonlyToggleOps(email, userId, readonly);
+  const pendingInvites = await getDocs(
+    query(
+      collection(firestore, INVITES),
+      where("spaceId", "==", spaceId),
+      where("toEmail", "==", email.trim().toLowerCase()),
+      where("status", "==", "pending")
+    )
+  );
+  const batch = writeBatch(firestore);
+  batch.update(doc(firestore, SPACES, spaceId), {
+    readonlyMemberEmails: toArrayOp(ops.emails),
+    ...(ops.members ? { readonlyMembers: toArrayOp(ops.members) } : {}),
+  });
+  for (const invite of pendingInvites.docs) {
+    batch.update(invite.ref, { role: readonly ? "readonly" : "editor" });
+  }
+  await batch.commit();
 }
 
 export async function deleteSpace(spaceId: string) {

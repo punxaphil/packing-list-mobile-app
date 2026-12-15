@@ -6,6 +6,7 @@ import {
   isReadonlyEmail,
   isReadonlyInSpace,
   matchingEmails,
+  readonlyToggleOps,
   resolveSpaceRole,
 } from "./spaceRole.ts";
 
@@ -85,5 +86,30 @@ describe("isActiveSpaceLoading", () => {
 
   it("does not block on a stale active space outside the profile", () => {
     expect(isActiveSpaceLoading(["other"], "space", undefined)).toBe(false);
+  });
+});
+
+describe("readonlyToggleOps", () => {
+  it("marks email and user id readonly together", () => {
+    expect(readonlyToggleOps("Reader@Example.com", "reader", true)).toEqual({
+      emails: { union: ["reader@example.com"] },
+      members: { union: ["reader"] },
+    });
+  });
+
+  it("clears both markings when granting full access", () => {
+    expect(readonlyToggleOps("Reader@Example.com", "reader", false)).toEqual({
+      emails: { remove: ["Reader@Example.com", "reader@example.com"] },
+      members: { remove: ["reader"] },
+    });
+  });
+
+  it("only touches the email marking for a not-yet-accepted invitee", () => {
+    expect(readonlyToggleOps("invitee@example.com", undefined, true)).toEqual({
+      emails: { union: ["invitee@example.com"] },
+    });
+    expect(readonlyToggleOps("invitee@example.com", undefined, false)).toEqual({
+      emails: { remove: ["invitee@example.com"] },
+    });
   });
 });

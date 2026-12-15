@@ -64,17 +64,17 @@ export const SpaceSheetDialogs = ({ sheet: s }: Props) => {
         onSubmitText={async () => submitInvite()}
         onSubmit={() => void submitInvite()}
       >
-        <label className="invite-role-toggle">
-          <span className="invite-role-toggle-label" style={{ color: homeColors.text }}>
+        <label className="role-toggle">
+          <span className="role-toggle-label" style={{ color: homeColors.text }}>
             <span
-              className="mdi mdi-pencil-off-outline invite-role-toggle-icon"
+              className="mdi mdi-pencil-off-outline role-toggle-icon"
               style={{ color: homeColors.muted }}
               aria-hidden="true"
             />
             {spaceCopy.readOnlyAccess}
           </span>
           <input
-            className="invite-role-switch"
+            className="role-switch"
             type="checkbox"
             role="switch"
             aria-checked={s.inviteRole === "readonly"}
@@ -83,9 +83,9 @@ export const SpaceSheetDialogs = ({ sheet: s }: Props) => {
             onChange={(event) => s.setInviteRole(event.currentTarget.checked ? "readonly" : "editor")}
             style={
               {
-                "--invite-switch-off": homeColors.border,
-                "--invite-switch-on": homeColors.primaryStrong,
-                "--invite-switch-thumb": homeColors.surface,
+                "--role-switch-off": homeColors.border,
+                "--role-switch-on": homeColors.primaryStrong,
+                "--role-switch-thumb": homeColors.surface,
               } as CSSProperties
             }
           />

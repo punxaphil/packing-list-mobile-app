@@ -1,8 +1,11 @@
+import type { CSSProperties } from "react";
 import { useTranslation } from "react-i18next";
 import { getEmojiValue } from "~/services/mediaValue.ts";
 import { ReadonlyIcon } from "../home/ReadonlyIcon.tsx";
+import { spaceCopy } from "../home/spaceCopy.ts";
 import { homeColors, homeSpacing } from "../home/theme.ts";
 import { SPACE_MGMT_COPY } from "./spaceMgmtCopy.ts";
+import "../home/inviteRoleToggle.css";
 
 type UserRowProps = {
   email: string;
@@ -11,9 +14,19 @@ type UserRowProps = {
   onRemove?: () => void;
   canRemove: boolean;
   isReadonly?: boolean;
+  /** Owner only: toggle this user between full access and readonly. */
+  onToggleReadonly?: (readonly: boolean) => void;
 };
 
-export const UserRow = ({ email, isSelf, imageUrl, onRemove, canRemove, isReadonly }: UserRowProps) => {
+export const UserRow = ({
+  email,
+  isSelf,
+  imageUrl,
+  onRemove,
+  canRemove,
+  isReadonly,
+  onToggleReadonly,
+}: UserRowProps) => {
   const { t } = useTranslation();
   const emoji = getEmojiValue(imageUrl);
   return (
@@ -35,7 +48,30 @@ export const UserRow = ({ email, isSelf, imageUrl, onRemove, canRemove, isReadon
         {email}
         {isSelf ? t("userList.youSuffix") : ""}
       </span>
-      {isReadonly && <ReadonlyIcon />}
+      {onToggleReadonly && !isSelf ? (
+        <span className="space-user-role-toggle">
+          {isReadonly && <ReadonlyIcon />}
+          <input
+            className="role-switch"
+            type="checkbox"
+            role="switch"
+            aria-checked={!!isReadonly}
+            aria-label={`${spaceCopy.readOnlyAccess}: ${email}`}
+            title={spaceCopy.readOnlyAccess}
+            checked={!!isReadonly}
+            onChange={(event) => onToggleReadonly(event.currentTarget.checked)}
+            style={
+              {
+                "--role-switch-off": homeColors.border,
+                "--role-switch-on": homeColors.primaryStrong,
+                "--role-switch-thumb": homeColors.surface,
+              } as CSSProperties
+            }
+          />
+        </span>
+      ) : (
+        isReadonly && <ReadonlyIcon />
+      )}
       {canRemove && !isSelf && (
         <button
           type="button"

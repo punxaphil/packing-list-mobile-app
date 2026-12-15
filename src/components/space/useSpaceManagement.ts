@@ -8,6 +8,7 @@ import {
   findUserIdByEmail,
   removeEmailFromSpace,
   removeSpaceFromProfile,
+  setMemberReadonly,
   updateSpaceName,
 } from "~/services/spaceDatabase.ts";
 import { finalizeUserRemoval, unassignUserFromPackItems } from "~/services/userMemberSync.ts";
@@ -37,6 +38,15 @@ export function useSpaceManagement(onBack: () => void) {
       return true;
     },
     [sendInvite]
+  );
+
+  const setUserReadonly = useCallback(
+    async (email: string, readonly: boolean) => {
+      if (!isOwner || email.toLowerCase() === currentEmail.toLowerCase()) return;
+      const userId = await findUserIdByEmail(email);
+      await setMemberReadonly(spaceId, email, userId, readonly);
+    },
+    [isOwner, currentEmail, spaceId]
   );
 
   const removeUser = useCallback(
@@ -123,6 +133,7 @@ export function useSpaceManagement(onBack: () => void) {
   return {
     rename,
     invite,
+    setUserReadonly,
     removeUser,
     leave,
     confirmDelete,

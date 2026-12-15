@@ -46,6 +46,7 @@ export const SpaceSheetContent = ({ visible, onClose, sheet: s }: Props) => {
                 emails={s.activeSpace.memberEmails}
                 readonlyEmails={s.readonlyEmails}
                 onRemove={s.mgmt.removeUser}
+                onToggleReadonly={s.mgmt.setUserReadonly}
                 currentEmail={s.mgmt.currentEmail}
                 imagesByEmail={s.imagesByEmail}
                 isOwner={s.mgmt.isOwner}
