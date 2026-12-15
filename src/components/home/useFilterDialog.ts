@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, useTransition } from "react";
+import { useCallback, useState, useTransition } from "react";
 import { NamedEntity } from "~/types/NamedEntity.ts";
 import { PackItem } from "~/types/PackItem.ts";
 import { homeCopy } from "./copy.ts";
@@ -52,6 +52,32 @@ const persistMembers = (listId: string, values: string[]) =>
 const persistStatus = (listId: string, status: StatusFilter) =>
   localStorage.setItem(getStorageKey(STATUS_KEY, listId), status);
 
+type FilterSelection = {
+  selectedCategories: string[];
+  selectedMembers: string[];
+  statusFilter: StatusFilter;
+};
+
+const EMPTY_SELECTION: FilterSelection = { selectedCategories: [], selectedMembers: [], statusFilter: "all" };
+
+/**
+ * Reads the persisted filter for a list synchronously. This must not happen
+ * in an effect: ItemsSection only mounts once items have loaded, so an
+ * effect would paint one unfiltered frame (every packed item visible)
+ * before the stored filter applies.
+ */
+export const loadFilterSelection = (
+  listId: string | undefined,
+  storage: Pick<Storage, "getItem"> = localStorage
+): FilterSelection => {
+  if (!listId) return EMPTY_SELECTION;
+  return {
+    selectedCategories: parseStringArray(storage.getItem(getStorageKey(CATEGORY_KEY, listId))),
+    selectedMembers: parseStringArray(storage.getItem(getStorageKey(MEMBER_KEY, listId))),
+    statusFilter: parseStatus(storage.getItem(getStorageKey(STATUS_KEY, listId))),
+  };
+};
+
 const WITHOUT_MEMBERS: NamedEntity = { id: WITHOUT_MEMBERS_ID, name: homeCopy.withoutMembers, rank: Infinity };
 
 const getMembersInList = (members: NamedEntity[], items: PackItem[]) => {
@@ -69,23 +95,16 @@ export const useFilterDialog = (
   listId?: string
 ): FilterDialogState => {
   const [visible, setVisible] = useState(false);
-  const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
-  const [selectedMembers, setSelectedMembers] = useState<string[]>([]);
-  const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
+  const [selection, setSelection] = useState(() => ({ listId, ...loadFilterSelection(listId) }));
   const [, startTransition] = useTransition();
   const membersInList = getMembersInList(members, items);
 
-  useEffect(() => {
-    if (!listId) {
-      setSelectedCategories([]);
-      setSelectedMembers([]);
-      setStatusFilter("all");
-      return;
-    }
-    setSelectedCategories(parseStringArray(localStorage.getItem(getStorageKey(CATEGORY_KEY, listId))));
-    setSelectedMembers(parseStringArray(localStorage.getItem(getStorageKey(MEMBER_KEY, listId))));
-    setStatusFilter(parseStatus(localStorage.getItem(getStorageKey(STATUS_KEY, listId))));
-  }, [listId]);
+  // Adjust during render when the list changes, so the new list's stored
+  // filter applies before anything paints (no unfiltered flash).
+  if (selection.listId !== listId) {
+    setSelection({ listId, ...loadFilterSelection(listId) });
+  }
+  const { selectedCategories, selectedMembers, statusFilter } = selection;
 
   const open = useCallback(() => setVisible(true), []);
   const close = useCallback(() => setVisible(false), []);
@@ -93,12 +112,12 @@ export const useFilterDialog = (
   const onToggleCategory = useCallback(
     (categoryId: string) => {
       startTransition(() => {
-        setSelectedCategories((current) => {
-          const updated = current.includes(categoryId)
-            ? current.filter((id) => id !== categoryId)
-            : [...current, categoryId];
+        setSelection((current) => {
+          const updated = current.selectedCategories.includes(categoryId)
+            ? current.selectedCategories.filter((id) => id !== categoryId)
+            : [...current.selectedCategories, categoryId];
           if (listId) void persistCategories(listId, updated);
-          return updated;
+          return { ...current, selectedCategories: updated };
         });
       });
     },
@@ -108,10 +127,12 @@ export const useFilterDialog = (
   const onToggleMember = useCallback(
     (memberId: string) => {
       startTransition(() => {
-        setSelectedMembers((current) => {
-          const updated = current.includes(memberId) ? current.filter((id) => id !== memberId) : [...current, memberId];
+        setSelection((current) => {
+          const updated = current.selectedMembers.includes(memberId)
+            ? current.selectedMembers.filter((id) => id !== memberId)
+            : [...current.selectedMembers, memberId];
           if (listId) void persistMembers(listId, updated);
-          return updated;
+          return { ...current, selectedMembers: updated };
         });
       });
     },
@@ -121,7 +142,7 @@ export const useFilterDialog = (
   const onSetStatus = useCallback(
     (status: StatusFilter) => {
       startTransition(() => {
-        setStatusFilter(status);
+        setSelection((current) => ({ ...current, statusFilter: status }));
         if (listId) void persistStatus(listId, status);
       });
     },
@@ -130,9 +151,7 @@ export const useFilterDialog = (
 
   const onClear = useCallback(() => {
     startTransition(() => {
-      setSelectedCategories([]);
-      setSelectedMembers([]);
-      setStatusFilter("all");
+      setSelection((current) => ({ ...current, ...EMPTY_SELECTION }));
       if (!listId) return;
       void persistCategories(listId, []);
       void persistMembers(listId, []);
