@@ -1,6 +1,7 @@
 import i18next from "i18next";
 import type { CSSProperties } from "react";
 import { commonCopy } from "../home/copy.ts";
+import { ReadonlyIcon } from "../home/ReadonlyIcon.tsx";
 import { homeColors } from "../home/theme.ts";
 import { MultiEditButton } from "./MultiEditButton.tsx";
 import "./entityHeader.css";
@@ -27,10 +28,12 @@ export const EntityHeader = ({
   canEdit = true,
 }: Props) => (
   <div className="entity-actions" style={{ color: homeColors.muted }}>
-    {canEdit && (
+    {canEdit ? (
       <button className="entity-actions-add" type="button" onClick={onAdd}>
         {addLabel}
       </button>
+    ) : (
+      <ReadonlyIcon />
     )}
     <span className="entity-actions-spacer" />
     {canEdit && <MultiEditButton label={bulkEditLabel} onPress={onBulkEdit} disabled={bulkEditing} />}

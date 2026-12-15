@@ -38,8 +38,7 @@ export const SpaceSheetContent = ({ visible, onClose, sheet: s }: Props) => {
             <SpaceNameRow
               name={s.activeSpace?.name ?? ""}
               onRename={s.handleRename}
-              canRename={s.mgmt.canEdit}
-              isReadonly={s.mgmt.isReadonly}
+              canRename={!!s.activeSpace && s.mgmt.canEdit}
             />
             {s.activeSpace && (
               <UserList

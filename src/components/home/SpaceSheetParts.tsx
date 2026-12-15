@@ -17,18 +17,15 @@ export const SpaceNameRow = ({
   name,
   onRename,
   canRename = true,
-  isReadonly = false,
 }: {
   name: string;
   onRename: () => void;
   canRename?: boolean;
-  isReadonly?: boolean;
 }) => (
   <div className="space-name-row">
     <span title={name} style={{ color: homeColors.text }}>
       {name}
     </span>
-    {isReadonly && <ReadonlyIcon />}
     {canRename && (
       <button
         type="button"

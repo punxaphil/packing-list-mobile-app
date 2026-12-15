@@ -2,6 +2,7 @@ import type { CSSProperties } from "react";
 import { MultiEditButton } from "../shared/MultiEditButton.tsx";
 import { homeCopy } from "./copy.ts";
 import { listCopy } from "./listCopy.ts";
+import { ReadonlyIcon } from "./ReadonlyIcon.tsx";
 import { homeColors, homeSpacing } from "./theme.ts";
 import "./listHeader.css";
 
@@ -34,10 +35,12 @@ export const ListHeader = ({
   canEdit = true,
 }: Props) => (
   <div className="list-header" style={theme}>
-    {canEdit && (
+    {canEdit ? (
       <button type="button" className="list-header-create" onClick={onAdd} aria-label={homeCopy.createList}>
         {listCopy.createList}
       </button>
+    ) : (
+      <ReadonlyIcon />
     )}
     <span className="list-header-spacer" />
     {canEdit && <MultiEditButton label={listCopy.bulkEdit} onPress={onBulkEdit} disabled={bulkEditing} />}

@@ -143,7 +143,6 @@ export function useSpaceManagement(onBack: () => void) {
     currentEmail,
     isPersonalSpace,
     isOwner,
-    isReadonly,
     canEdit,
   };
 }
