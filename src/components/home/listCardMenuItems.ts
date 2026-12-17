@@ -10,7 +10,6 @@ type MenuOptions = {
   actions: ListActions;
   showDeleteConfirm: () => void;
   showUncheckConfirm: () => void;
-  showRename: () => void;
   showShare: () => void;
   showImageMenuAction?: boolean;
   handleImageAction: () => void;
@@ -24,7 +23,6 @@ export const buildListCardMenuItems = ({
   actions,
   showDeleteConfirm,
   showUncheckConfirm,
-  showRename,
   showShare,
   showImageMenuAction,
   handleImageAction,
@@ -45,7 +43,6 @@ export const buildListCardMenuItems = ({
     ];
   }
   const items: ActionSheetItem[] = [
-    { text: listCopy.rename, icon: "pencil-outline", onPress: showRename },
     {
       text: i18next.t("listShare.title"),
       shortLabel: i18next.t("actionMenu.share"),

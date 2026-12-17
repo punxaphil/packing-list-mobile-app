@@ -9,7 +9,6 @@ export const createItemRowMenu = (props: CategoryItemRowProps, onOpenUrlEditor: 
   showActionSheet(
     props.item.name,
     [
-      { text: homeCopy.rename, icon: "pencil-outline", onPress: props.onOpenRename },
       {
         text: assignMembersCopy.title,
         shortLabel: i18next.t("actionMenu.assign"),

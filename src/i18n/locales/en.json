@@ -27,7 +27,6 @@
   },
   "home": {
     "itemMenu": "Item menu",
-    "rename": "Rename",
     "unknownUser": "Unknown user",
     "signOutTitle": "Sign out?",
     "signOutMessage": "Sign out as",
@@ -421,9 +420,6 @@
     "createList": "Create list...",
     "archivedPlural": "Archived",
     "archivedSingular": "Archived",
-    "renameList": "Rename List",
-    "rename": "Rename",
-    "renameConfirm": "Rename",
     "copy": "Copy List",
     "copyName": "{name} (Copy)",
     "copyNameWithCount": "{name} (Copy {count})",

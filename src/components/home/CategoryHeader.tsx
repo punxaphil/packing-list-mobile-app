@@ -50,7 +50,6 @@ export const CategoryHeader = ({
     showActionSheet(
       section.title,
       [
-        ...(isUncategorized ? [] : [{ text: homeCopy.rename, icon: "pencil-outline", onPress: onRename }]),
         { text: homeCopy.categoryMenuAddItem, icon: "plus", onPress: onAdd },
         {
           text: CATEGORY_COPY.changeCategory,

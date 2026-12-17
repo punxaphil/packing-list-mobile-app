@@ -4,9 +4,6 @@ type ListCopy = {
   createList: string;
   archivedPlural: string;
   archivedSingular: string;
-  renameList: string;
-  rename: string;
-  renameConfirm: string;
   copy: string;
   copyName: string;
   copyNameWithCount: string;

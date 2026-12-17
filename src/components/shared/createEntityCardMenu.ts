@@ -1,11 +1,9 @@
 import i18next from "i18next";
-import { homeCopy } from "../home/copy.ts";
 import { showActionSheet } from "../home/showActionSheet.ts";
 import type { EntityCardProps, EntityMenuAction } from "./entityCardTypes.ts";
 
-export const createEntityCardMenu = (props: EntityCardProps, openRename: () => void) => {
+export const createEntityCardMenu = (props: EntityCardProps) => {
   const items: EntityMenuAction[] = [...(props.menuItems ?? [])];
-  if (!props.readOnly) items.unshift({ text: homeCopy.rename, icon: "pencil-outline", onPress: openRename });
   if (!props.readOnly && props.showImageMenuAction) {
     items.push({
       text: props.image ? i18next.t("category.updateImage") : i18next.t("category.addImage"),

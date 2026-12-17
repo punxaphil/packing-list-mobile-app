@@ -3,7 +3,7 @@ import { buildListCardMenuItems } from "./listCardMenuItems.ts";
 import { listCopy } from "./listCopy.ts";
 import { showActionSheet } from "./showActionSheet.ts";
 
-export const createListCardMenu = (props: ListCardProps, showRename: () => void, showShare: () => void) => {
+export const createListCardMenu = (props: ListCardProps, showShare: () => void) => {
   const header = { color: props.color, imageUrl: props.image?.url };
   const showDeleteConfirm = () =>
     showActionSheet(
@@ -37,7 +37,6 @@ export const createListCardMenu = (props: ListCardProps, showRename: () => void,
         actions: props.actions,
         showDeleteConfirm,
         showUncheckConfirm,
-        showRename,
         showShare,
         showImageMenuAction: props.showImageMenuAction,
         handleImageAction: () => props.onImagePress(props.list.id, props.image),

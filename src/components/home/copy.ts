@@ -1,7 +1,6 @@
 import { translatedCopy } from "~/i18n/translatedCopy.ts";
 
 type HomeCopy = {
-  rename: string;
   unknownUser: string;
   signOutTitle: string;
   signOutMessage: string;

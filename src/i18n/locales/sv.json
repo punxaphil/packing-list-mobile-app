@@ -27,7 +27,6 @@
   },
   "home": {
     "itemMenu": "Sakmeny",
-    "rename": "Byt namn",
     "unknownUser": "Okänd användare",
     "signOutTitle": "Logga ut?",
     "signOutMessage": "Logga ut som",
@@ -422,9 +421,6 @@
     "createList": "Skapa lista...",
     "archivedPlural": "Arkiverade",
     "archivedSingular": "Arkiverad",
-    "renameList": "Byt namn på lista",
-    "rename": "Byt namn",
-    "renameConfirm": "Byt namn",
     "copy": "Kopiera lista",
     "copyName": "{name} (Kopia)",
     "copyNameWithCount": "{name} (Kopia {count})",
