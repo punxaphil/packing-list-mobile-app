@@ -1,12 +1,7 @@
-/*
- * Sticky, full width and opaque so iOS 26's scroll-edge blur stays off the
- * header in the installed PWA: WebKit only hides that blur when a fixed or
- * sticky element with an opaque background covers the top centre. The
- * negative inline margin cancels the panel padding so the header spans the
- * whole viewport width, and the safe-area inset lives here (not in
- * ScreenFrame) so the header box reaches the very top. Layout is unchanged:
- * the same padding, just moved.
- */
+/* Sticky, full width, opaque: iOS 26 hides its PWA scroll-edge blur only
+ * when such an element covers the top centre. Negative inline margin
+ * cancels panel padding; safe-area inset lives here so the box reaches
+ * the very top. Same padding as before, just moved. */
 .home-header {
   position: sticky;
   top: 0;
