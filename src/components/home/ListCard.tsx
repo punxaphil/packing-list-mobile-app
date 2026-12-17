@@ -6,10 +6,13 @@ import { DragHandle, ListImage, ListMenuButton, PinButton } from "./ListCardCont
 import { formatListSummary, ListCardText } from "./ListCardDetails.tsx";
 import { ListPdfShareDialog } from "./ListPdfShareDialog.tsx";
 import { listCardTheme } from "./listCardTheme.ts";
+import { listCopy } from "./listCopy.ts";
 import type { ListActions } from "./listSectionState.ts";
+import { TextPromptDialog } from "./TextPromptDialog.tsx";
 import { homeColors } from "./theme.ts";
 import type { PackingListSummary } from "./types.ts";
 import { type DragOffset, useDraggableRow } from "./useDraggableRow.tsx";
+import { useListRenameDialog } from "./useListRenameDialog.ts";
 import "./listCard.css";
 
 export { ListCardPreview } from "./ListCardPreview.tsx";
@@ -45,11 +48,12 @@ export const ListCard = (props: ListCardProps) => {
     },
     { applyTranslation: false }
   );
+  const rename = useListRenameDialog(props.list, props.lists, props.actions.onRename);
   const summary = formatListSummary(props.list);
   const isTemplate = props.list.isTemplate === true;
   const isArchived = props.list.archived === true;
   const [sharing, setSharing] = useState(false);
-  const openMenu = createListCardMenu(props, () => setSharing(true));
+  const openMenu = createListCardMenu(props, rename.open, () => setSharing(true));
   return (
     <div>
       <div
@@ -88,6 +92,18 @@ export const ListCard = (props: ListCardProps) => {
           <ListMenuButton onPress={openMenu} />
         </div>
       </div>
+      <TextPromptDialog
+        visible={rename.visible}
+        title={listCopy.renameList}
+        confirmLabel={listCopy.renameConfirm}
+        value={rename.value}
+        error={rename.error}
+        getError={rename.getError}
+        onChange={rename.setValue}
+        onCancel={rename.close}
+        onSubmitText={rename.submitText}
+        onSubmit={rename.submit}
+      />
       {sharing && <ListPdfShareDialog listId={props.list.id} onClose={() => setSharing(false)} />}
     </div>
   );
