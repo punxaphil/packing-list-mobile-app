@@ -1,4 +1,4 @@
-import { type ReactNode, useMemo } from "react";
+import { type CSSProperties, type ReactNode, useMemo } from "react";
 import { ActionMenuHeader } from "./ActionMenuHeader.tsx";
 import { type ActionMenuItem, GridMenuItem, MenuItem } from "./ActionMenuItem.tsx";
 import { ActionMenuPreview } from "./ActionMenuPreview.tsx";
@@ -76,7 +76,7 @@ export const ActionMenu = (props: ActionMenuProps) => {
         {grid ? (
           <div
             className="action-menu-grid"
-            style={{ gridTemplateColumns: `repeat(${actionGridColumns(actions.length + 1)}, 1fr)` }}
+            style={{ "--action-grid-cols": actionGridColumns(actions.length + 1) } as CSSProperties}
           >
             {actions.map((item) => (
               <GridMenuItem key={item.text} item={item} onSelect={onSelect} />
