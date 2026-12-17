@@ -84,6 +84,7 @@
       auto-fill,
       minmax(max(64px, calc((100% - (var(--action-grid-cols) - 1) * 1px) / var(--action-grid-cols))), 1fr)
     );
+  grid-auto-rows: 1fr;
   gap: 1px;
   background: var(--action-menu-border);
   overflow-y: auto;
@@ -92,9 +93,11 @@
   position: relative;
   display: flex;
   min-height: 64px;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: var(--action-menu-md);
+  gap: 4px;
+  padding: 10px 6px;
   border: 0;
   background: var(--action-menu-surface);
   color: var(--action-menu-text);
@@ -102,8 +105,20 @@
   cursor: pointer;
 }
 .action-menu-grid-cell .mdi {
-  font-size: 28px;
+  font-size: 24px;
   line-height: 1;
+}
+.action-menu-grid-label {
+  display: -webkit-box;
+  min-height: 28px;
+  overflow: hidden;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 14px;
+  text-align: center;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
 .action-menu-grid-badge {
   position: absolute;

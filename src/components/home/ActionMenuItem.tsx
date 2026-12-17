@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import type { Space } from "~/types/Space.ts";
+import { gridLabel } from "./actionMenuGrid.ts";
 import type { MemberInfo } from "./memberInfo.ts";
 import { SpaceRow } from "./SpaceSheetParts.tsx";
 import { useToast } from "./Toast.tsx";
@@ -7,6 +8,8 @@ import "./actionMenuItem.css";
 
 export type ActionMenuItem = {
   text: string;
+  /** Short label under the icon in grid menus; defaults to text. Aria-label keeps the full text. */
+  shortLabel?: string;
   icon?: string;
   badge?: number;
   style?: "default" | "destructive" | "cancel";
@@ -44,6 +47,7 @@ export const GridMenuItem = ({ item, onSelect }: Omit<Props, "members">) => {
       title={item.disabled && item.disabledReason ? item.disabledReason : item.text}
     >
       <span className={`mdi mdi-${item.icon}`} aria-hidden="true" />
+      <span className="action-menu-grid-label">{gridLabel(item)}</span>
       {item.badge !== undefined && <span className="action-menu-grid-badge">{item.badge}</span>}
     </button>
   );

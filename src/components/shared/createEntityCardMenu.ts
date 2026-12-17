@@ -9,6 +9,7 @@ export const createEntityCardMenu = (props: EntityCardProps, openRename: () => v
   if (!props.readOnly && props.showImageMenuAction) {
     items.push({
       text: props.image ? i18next.t("category.updateImage") : i18next.t("category.addImage"),
+      shortLabel: i18next.t("actionMenu.image"),
       icon: "image-outline",
       onPress: props.onImagePress,
     });
@@ -16,6 +17,7 @@ export const createEntityCardMenu = (props: EntityCardProps, openRename: () => v
   if (!props.readOnly) {
     items.push({
       text: props.copy.deleteAction,
+      shortLabel: i18next.t("actionMenu.remove"),
       icon: "trash-can-outline",
       style: "destructive",
       onPress: () => void props.actions.onDelete(props.entity),

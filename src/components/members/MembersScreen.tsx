@@ -136,6 +136,7 @@ export const MembersScreen = ({ email, onProfile }: MembersScreenProps) => {
               ? [
                   {
                     text: MEMBER_COPY.moveItems,
+                    shortLabel: i18next.t("actionMenu.move"),
                     icon: "swap-horizontal",
                     onPress: () => openMoveItems(member),
                     disabled: members.length < 2,

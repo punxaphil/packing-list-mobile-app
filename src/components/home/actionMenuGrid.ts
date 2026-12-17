@@ -17,3 +17,6 @@ export const actionGridColumns = (total: number) => {
   if (total === 9) return 3;
   return 5;
 };
+
+/** Label under the grid icon: the short label when set, else the full text. */
+export const gridLabel = (item: { text: string; shortLabel?: string }) => item.shortLabel ?? item.text;

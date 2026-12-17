@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { actionGridColumns, isActionGrid } from "./actionMenuGrid.ts";
+import { actionGridColumns, gridLabel, isActionGrid } from "./actionMenuGrid.ts";
 
 describe("isActionGrid", () => {
   it("is a grid when every action has an icon", () => {
@@ -34,5 +34,15 @@ describe("actionGridColumns", () => {
     expect(actionGridColumns(7)).toBe(4);
     expect(actionGridColumns(9)).toBe(3);
     expect(actionGridColumns(10)).toBe(5);
+  });
+});
+
+describe("gridLabel", () => {
+  it("prefers the short label under the icon", () => {
+    expect(gridLabel({ text: "Tilldela medlemmar", shortLabel: "Medlemmar" })).toBe("Medlemmar");
+  });
+
+  it("falls back to the full text when no short label is set", () => {
+    expect(gridLabel({ text: "Byt namn" })).toBe("Byt namn");
   });
 });

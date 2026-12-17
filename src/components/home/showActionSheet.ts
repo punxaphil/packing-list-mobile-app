@@ -2,6 +2,8 @@ import type { Space } from "~/types/Space.ts";
 
 export type ActionSheetItem = {
   text: string;
+  /** Short label under the icon in grid menus; defaults to text. */
+  shortLabel?: string;
   /** mdi icon name without the mdi- prefix; menus where every action has one render as an icon grid. */
   icon?: string;
   /** Small count shown on the grid cell, e.g. how many items a bulk action affects. */

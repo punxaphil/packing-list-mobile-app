@@ -89,6 +89,7 @@ export const ActionMenu = (props: ActionMenuProps) => {
               title={cancelText}
             >
               <span className="mdi mdi-close" aria-hidden="true" />
+              <span className="action-menu-grid-label">{cancelText}</span>
             </button>
           </div>
         ) : (

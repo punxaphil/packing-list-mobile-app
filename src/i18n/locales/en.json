@@ -456,6 +456,24 @@
   "userList": {
     "youSuffix": " (you)"
   },
+  "actionMenu": {
+    "members": "Members",
+    "category": "Category",
+    "image": "Image",
+    "url": "URL",
+    "copy": "Copy",
+    "remove": "Remove",
+    "move": "Move",
+    "sortAlpha": "Sort A–Z",
+    "removeAll": "Remove all",
+    "share": "Share",
+    "pin": "Pin",
+    "template": "Template",
+    "notTemplate": "Not template",
+    "uncheck": "Uncheck",
+    "ticked": "Ticked",
+    "withoutItems": "Without items"
+  },
   "common": {
     "pendingDeletionTitle": "Account pending deletion",
     "pendingDeletionBody": "This account has been marked for deletion. Would you like to reactivate it?",

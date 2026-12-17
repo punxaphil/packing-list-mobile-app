@@ -457,6 +457,24 @@
   "userList": {
     "youSuffix": " (du)"
   },
+  "actionMenu": {
+    "members": "Medlemmar",
+    "category": "Kategori",
+    "image": "Bild",
+    "url": "Webbadress",
+    "copy": "Kopiera",
+    "remove": "Ta bort",
+    "move": "Flytta",
+    "sortAlpha": "Sortera A–Ö",
+    "removeAll": "Ta bort alla",
+    "share": "Dela",
+    "pin": "Fäst",
+    "template": "Mall",
+    "notTemplate": "Inte mall",
+    "uncheck": "Avmarkera",
+    "ticked": "Ikryssade",
+    "withoutItems": "Utan saker"
+  },
   "common": {
     "pendingDeletionTitle": "Konto väntar på borttagning",
     "pendingDeletionBody": "Det här kontot har markerats för borttagning. Vill du återaktivera det?",
