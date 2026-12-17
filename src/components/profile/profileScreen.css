@@ -11,11 +11,16 @@
   background: transparent;
 }
 
+/* Sticky + opaque + safe-area padding: see homeHeader.css (iOS 26 blur). */
 .profile-screen-header {
+  position: sticky;
+  top: 0;
+  z-index: 2;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: var(--profile-md) var(--profile-lg);
+  padding: calc(env(safe-area-inset-top) + var(--profile-md)) var(--profile-lg) var(--profile-md);
+  background: var(--profile-surface);
 }
 
 .profile-screen-back {

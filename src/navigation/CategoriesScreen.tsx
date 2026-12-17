@@ -8,7 +8,7 @@ export function CategoriesScreen() {
   const { userId, email } = getAppState();
 
   return (
-    <ScreenFrame top>
+    <ScreenFrame>
       <AppProvider userId={userId} email={email}>
         <CategoriesScreenComponent email={email} onProfile={pushProfile} />
       </AppProvider>

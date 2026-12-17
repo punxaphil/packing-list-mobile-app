@@ -1,4 +1,8 @@
+/* Sticky + opaque (background set inline): see homeHeader.css (iOS 26 blur). */
 .app-loading-state {
+  position: sticky;
+  top: 0;
+  z-index: 2;
   display: flex;
   min-height: 100dvh;
   flex: 1;
@@ -8,6 +12,8 @@
 }
 .app-loading-state-screen {
   min-height: 0;
+  /* Replaces the safe-area padding ScreenFrame used to add above it. */
+  padding-top: env(safe-area-inset-top);
 }
 .app-loading-message {
   min-height: 24px;

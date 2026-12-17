@@ -54,7 +54,7 @@ function ItemsContent() {
 export function ItemsScreen() {
   const { userId, email } = getAppState();
   return (
-    <ScreenFrame top>
+    <ScreenFrame>
       <AppProvider userId={userId} email={email}>
         <ItemsContent />
       </AppProvider>

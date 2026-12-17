@@ -6,11 +6,16 @@
   display: flex;
   flex-direction: column;
 }
+/* Sticky + opaque + safe-area padding: see homeHeader.css (iOS 26 blur). */
 .list-changes-header {
+  position: sticky;
+  top: 0;
+  z-index: 2;
   display: grid;
   grid-template-columns: 1fr auto 1fr;
   align-items: center;
-  padding: var(--changes-sm) var(--changes-lg);
+  padding: calc(env(safe-area-inset-top) + var(--changes-sm)) var(--changes-lg) var(--changes-sm);
+  background: var(--changes-surface);
 }
 
 .list-changes-back {

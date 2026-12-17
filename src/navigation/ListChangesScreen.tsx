@@ -15,7 +15,7 @@ export function ListChangesScreen() {
   const { userId, email } = getAppState();
   if (!packingListId) return null;
   return (
-    <ScreenFrame top>
+    <ScreenFrame>
       <AppProvider userId={userId} email={email}>
         <ListChangesContent packingListId={packingListId} />
       </AppProvider>

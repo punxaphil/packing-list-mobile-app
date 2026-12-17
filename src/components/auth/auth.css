@@ -1,4 +1,8 @@
+/* Sticky + opaque: see homeHeader.css (iOS 26 blur). */
 .auth-page {
+  position: sticky;
+  top: 0;
+  z-index: 2;
   min-height: 100dvh;
   background: var(--auth-background);
   color: var(--auth-text);

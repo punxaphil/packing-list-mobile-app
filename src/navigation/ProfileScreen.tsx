@@ -12,7 +12,7 @@ function ProfileContent() {
 export function ProfileScreen() {
   const { userId, email } = getAppState();
   return (
-    <ScreenFrame top>
+    <ScreenFrame>
       <AppProvider userId={userId} email={email}>
         <ProfileContent />
       </AppProvider>

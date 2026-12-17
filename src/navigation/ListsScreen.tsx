@@ -34,7 +34,7 @@ function ListsContent() {
 export function ListsScreen() {
   const { userId, email } = getAppState();
   return (
-    <ScreenFrame top>
+    <ScreenFrame>
       <AppProvider userId={userId} email={email}>
         <ListsContent />
       </AppProvider>

@@ -7,7 +7,9 @@ import "./homeHeader.css";
 
 const headerTheme = {
   "--header-avatar": `${homeSpacing.lg * 2}px`,
+  "--header-md": `${homeSpacing.md}px`,
   "--header-sm": `${homeSpacing.sm}px`,
+  "--header-surface": homeColors.surface,
   "--header-xs": `${homeSpacing.xs}px`,
   "--header-muted": homeColors.muted,
   "--header-text": homeColors.text,
