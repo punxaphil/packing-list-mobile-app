@@ -458,22 +458,23 @@
     "youSuffix": " (du)"
   },
   "actionMenu": {
-    "members": "Medlemmar",
+    "members": "Personer",
+    "assign": "Tilldela",
     "category": "Kategori",
     "image": "Bild",
-    "url": "Webbadress",
+    "url": "Länk",
     "copy": "Kopiera",
     "remove": "Ta bort",
     "move": "Flytta",
-    "sortAlpha": "Sortera A–Ö",
-    "removeAll": "Ta bort alla",
+    "sortAlpha": "Sortera",
+    "removeAll": "Ta bort",
     "share": "Dela",
     "pin": "Fäst",
     "template": "Mall",
     "notTemplate": "Inte mall",
-    "uncheck": "Avmarkera",
-    "ticked": "Ikryssade",
-    "withoutItems": "Utan saker"
+    "uncheck": "Bocka av",
+    "ticked": "Bockade",
+    "withoutItems": "Tomma"
   },
   "common": {
     "pendingDeletionTitle": "Konto väntar på borttagning",

@@ -9,6 +9,7 @@ import { ToastProvider } from "./Toast.tsx";
 import { useActionMenuDialog } from "./useActionMenuDialog.ts";
 import { useSpaceMemberInfo } from "./useSpaceMemberInfo.ts";
 import "./actionMenu.css";
+import "./actionMenuGrid.css";
 
 type ActionMenuProps = {
   visible: boolean;
@@ -45,7 +46,7 @@ export const ActionMenu = (props: ActionMenuProps) => {
   return (
     <dialog
       ref={dialogRef}
-      className="action-menu"
+      className={grid ? "action-menu action-menu-grid-sheet" : "action-menu"}
       tabIndex={-1}
       style={actionMenuTheme}
       aria-label={title}
@@ -74,24 +75,19 @@ export const ActionMenu = (props: ActionMenuProps) => {
         />
         {previewItems && <ActionMenuPreview items={previewItems} headerHeight={headerHeight} />}
         {grid ? (
-          <div
-            className="action-menu-grid"
-            style={{ "--action-grid-cols": actionGridColumns(actions.length + 1) } as CSSProperties}
-          >
-            {actions.map((item) => (
-              <GridMenuItem key={item.text} item={item} onSelect={onSelect} />
-            ))}
-            <button
-              type="button"
-              className="action-menu-grid-cell"
-              onClick={onClose}
-              aria-label={cancelText}
-              title={cancelText}
+          <>
+            <div
+              className="action-menu-grid"
+              style={{ "--action-grid-cols": actionGridColumns(actions.length) } as CSSProperties}
             >
-              <span className="mdi mdi-close" aria-hidden="true" />
-              <span className="action-menu-grid-label">{cancelText}</span>
+              {actions.map((item) => (
+                <GridMenuItem key={item.text} item={item} onSelect={onSelect} />
+              ))}
+            </div>
+            <button type="button" className="action-menu-grid-cancel" onClick={onClose}>
+              {cancelText}
             </button>
-          </div>
+          </>
         ) : (
           <>
             <div className="action-menu-list">

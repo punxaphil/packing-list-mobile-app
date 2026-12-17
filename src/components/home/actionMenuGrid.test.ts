@@ -22,18 +22,21 @@ describe("isActionGrid", () => {
 });
 
 describe("actionGridColumns", () => {
-  it("lays out the item menu (7 actions + cancel) as 4x2", () => {
-    expect(actionGridColumns(8)).toBe(4);
+  it("lays out the item menu (7 actions) as 4+3 and the list menu (10) as 4+4+2", () => {
+    expect(actionGridColumns(7)).toBe(4);
+    expect(actionGridColumns(10)).toBe(4);
   });
 
-  it("keeps smaller and larger menus near-square", () => {
+  it("never exceeds 4 columns and keeps small menus unstretched", () => {
+    expect(actionGridColumns(1)).toBe(1);
     expect(actionGridColumns(2)).toBe(2);
+    expect(actionGridColumns(3)).toBe(3);
     expect(actionGridColumns(4)).toBe(4);
     expect(actionGridColumns(5)).toBe(3);
     expect(actionGridColumns(6)).toBe(3);
-    expect(actionGridColumns(7)).toBe(4);
+    expect(actionGridColumns(8)).toBe(4);
     expect(actionGridColumns(9)).toBe(3);
-    expect(actionGridColumns(10)).toBe(5);
+    expect(actionGridColumns(11)).toBe(4);
   });
 });
 

@@ -458,21 +458,22 @@
   },
   "actionMenu": {
     "members": "Members",
+    "assign": "Assign",
     "category": "Category",
     "image": "Image",
     "url": "URL",
     "copy": "Copy",
     "remove": "Remove",
     "move": "Move",
-    "sortAlpha": "Sort A–Z",
-    "removeAll": "Remove all",
+    "sortAlpha": "Sort",
+    "removeAll": "Remove",
     "share": "Share",
     "pin": "Pin",
     "template": "Template",
-    "notTemplate": "Not template",
+    "notTemplate": "Unmark",
     "uncheck": "Uncheck",
     "ticked": "Ticked",
-    "withoutItems": "Without items"
+    "withoutItems": "Empty"
   },
   "common": {
     "pendingDeletionTitle": "Account pending deletion",

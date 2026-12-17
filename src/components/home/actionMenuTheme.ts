@@ -8,6 +8,7 @@ export const actionMenuTheme = {
   "--action-menu-text": homeColors.text,
   "--action-menu-muted": homeColors.muted,
   "--action-menu-danger": homeColors.danger,
+  "--action-menu-primary-strong": homeColors.primaryStrong,
   "--action-menu-overlay": homeColors.overlayDark,
   "--action-menu-sm": `${homeSpacing.sm}px`,
   "--action-menu-md": `${homeSpacing.md}px`,

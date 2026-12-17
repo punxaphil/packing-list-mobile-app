@@ -12,7 +12,7 @@ export const createItemRowMenu = (props: CategoryItemRowProps, onOpenUrlEditor: 
       { text: homeCopy.rename, icon: "pencil-outline", onPress: props.onOpenRename },
       {
         text: assignMembersCopy.title,
-        shortLabel: i18next.t("actionMenu.members"),
+        shortLabel: i18next.t("actionMenu.assign"),
         icon: "account-multiple-outline",
         onPress: props.onOpenAssignMembers,
       },
