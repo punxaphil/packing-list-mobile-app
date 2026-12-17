@@ -19,6 +19,9 @@ it("renders the password hidden by default with a show-password toggle", () => {
   expect(html).toContain('autoComplete="current-password"');
   expect(html).toContain("mdi-eye-outline");
   expect(html).toContain('aria-pressed="false"');
+  const labelFor = html.match(/<label[^>]* for="([^"]+)"/)?.[1];
+  expect(labelFor).toBeTruthy();
+  expect(html).toMatch(new RegExp(`<input[^>]* id="${labelFor}"`));
 });
 
 it("renders no toggle for non-password fields", () => {
