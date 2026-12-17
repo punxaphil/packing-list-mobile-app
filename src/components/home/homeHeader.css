@@ -1,5 +1,14 @@
+/* Sticky, full width, opaque: iOS 26 hides its PWA scroll-edge blur only
+ * when such an element covers the top centre. Negative inline margin
+ * cancels panel padding; safe-area inset lives here so the box reaches
+ * the very top. Same padding as before, just moved. */
 .home-header {
-  padding-top: var(--header-sm);
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  margin-inline: calc(-1 * var(--header-md));
+  padding: calc(env(safe-area-inset-top) + var(--header-sm)) var(--header-md) 0;
+  background: var(--header-surface);
 }
 .home-header-row {
   display: flex;

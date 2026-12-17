@@ -8,7 +8,7 @@ export function MembersScreen() {
   const { userId, email } = getAppState();
 
   return (
-    <ScreenFrame top>
+    <ScreenFrame>
       <AppProvider userId={userId} email={email}>
         <MembersScreenComponent email={email} onProfile={pushProfile} />
       </AppProvider>
