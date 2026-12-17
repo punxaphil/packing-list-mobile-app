@@ -13,6 +13,8 @@ export type EntityActions = {
 
 export type EntityMenuAction = {
   text: string;
+  shortLabel?: string;
+  icon?: string;
   onPress: () => void;
   style?: "destructive";
   disabled?: boolean;

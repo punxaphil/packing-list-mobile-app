@@ -1,13 +1,15 @@
-import { type ReactNode, useMemo } from "react";
+import { type CSSProperties, type ReactNode, useMemo } from "react";
 import { ActionMenuHeader } from "./ActionMenuHeader.tsx";
-import { type ActionMenuItem, MenuItem } from "./ActionMenuItem.tsx";
+import { type ActionMenuItem, GridMenuItem, MenuItem } from "./ActionMenuItem.tsx";
 import { ActionMenuPreview } from "./ActionMenuPreview.tsx";
+import { actionGridColumns, isActionGrid } from "./actionMenuGrid.ts";
 import { actionMenuTheme } from "./actionMenuTheme.ts";
 import { commonCopy } from "./copy.ts";
 import { ToastProvider } from "./Toast.tsx";
 import { useActionMenuDialog } from "./useActionMenuDialog.ts";
 import { useSpaceMemberInfo } from "./useSpaceMemberInfo.ts";
 import "./actionMenu.css";
+import "./actionMenuGrid.css";
 
 type ActionMenuProps = {
   visible: boolean;
@@ -36,12 +38,15 @@ export const ActionMenu = (props: ActionMenuProps) => {
     headerRight,
   } = props;
   const spaces = useMemo(() => items.flatMap((item) => (item.space ? [item.space] : [])), [items]);
+  const actions = items.filter((item) => item.style !== "cancel");
+  const cancelText = items.find((item) => item.style === "cancel")?.text ?? commonCopy.cancel;
+  const grid = isActionGrid(items);
   const { memberInfoBySpaceId } = useSpaceMemberInfo(spaces);
   const { dialogRef, headerRef, headerHeight } = useActionMenuDialog(visible);
   return (
     <dialog
       ref={dialogRef}
-      className="action-menu"
+      className={grid ? "action-menu action-menu-grid-sheet" : "action-menu"}
       tabIndex={-1}
       style={actionMenuTheme}
       aria-label={title}
@@ -69,21 +74,37 @@ export const ActionMenu = (props: ActionMenuProps) => {
           right={headerRight}
         />
         {previewItems && <ActionMenuPreview items={previewItems} headerHeight={headerHeight} />}
-        <div className="action-menu-list">
-          {items
-            .filter((item) => item.style !== "cancel")
-            .map((item) => (
-              <MenuItem
-                key={item.text}
-                item={item}
-                onSelect={onSelect}
-                members={item.space ? (memberInfoBySpaceId[item.space.id] ?? []) : undefined}
-              />
-            ))}
-        </div>
-        <button type="button" className="action-menu-cancel" onClick={onClose}>
-          {items.find((item) => item.style === "cancel")?.text ?? commonCopy.cancel}
-        </button>
+        {grid ? (
+          <>
+            <div
+              className="action-menu-grid"
+              style={{ "--action-grid-cols": actionGridColumns(actions.length) } as CSSProperties}
+            >
+              {actions.map((item) => (
+                <GridMenuItem key={item.text} item={item} onSelect={onSelect} />
+              ))}
+            </div>
+            <button type="button" className="action-menu-grid-cancel" onClick={onClose}>
+              {cancelText}
+            </button>
+          </>
+        ) : (
+          <>
+            <div className="action-menu-list">
+              {actions.map((item) => (
+                <MenuItem
+                  key={item.text}
+                  item={item}
+                  onSelect={onSelect}
+                  members={item.space ? (memberInfoBySpaceId[item.space.id] ?? []) : undefined}
+                />
+              ))}
+            </div>
+            <button type="button" className="action-menu-cancel" onClick={onClose}>
+              {cancelText}
+            </button>
+          </>
+        )}
       </ToastProvider>
     </dialog>
   );

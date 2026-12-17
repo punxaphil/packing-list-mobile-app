@@ -133,7 +133,15 @@ export const MembersScreen = ({ email, onProfile }: MembersScreenProps) => {
           showImageMenuAction={canEdit}
           getMenuItems={(member) =>
             canEdit
-              ? [{ text: MEMBER_COPY.moveItems, onPress: () => openMoveItems(member), disabled: members.length < 2 }]
+              ? [
+                  {
+                    text: MEMBER_COPY.moveItems,
+                    shortLabel: i18next.t("actionMenu.move"),
+                    icon: "swap-horizontal",
+                    onPress: () => openMoveItems(member),
+                    disabled: members.length < 2,
+                  },
+                ]
               : []
           }
         />

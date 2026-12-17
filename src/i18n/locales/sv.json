@@ -27,7 +27,6 @@
   },
   "home": {
     "itemMenu": "Sakmeny",
-    "rename": "Byt namn",
     "unknownUser": "Okänd användare",
     "signOutTitle": "Logga ut?",
     "signOutMessage": "Logga ut som",
@@ -458,6 +457,25 @@
   },
   "userList": {
     "youSuffix": " (du)"
+  },
+  "actionMenu": {
+    "members": "Personer",
+    "assign": "Tilldela",
+    "category": "Kategori",
+    "image": "Bild",
+    "url": "Länk",
+    "copy": "Kopiera",
+    "remove": "Ta bort",
+    "move": "Flytta",
+    "sortAlpha": "Sortera",
+    "removeAll": "Ta bort",
+    "share": "Dela",
+    "pin": "Fäst",
+    "template": "Mall",
+    "notTemplate": "Inte mall",
+    "uncheck": "Bocka av",
+    "ticked": "Bockade",
+    "withoutItems": "Tomma"
   },
   "common": {
     "pendingDeletionTitle": "Konto väntar på borttagning",

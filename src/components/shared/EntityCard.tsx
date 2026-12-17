@@ -17,7 +17,7 @@ export type { EntityActions, EntityMenuAction } from "./entityCardTypes.ts";
 
 export const EntityCard = (props: EntityCardProps) => {
   const rename = useEntityRenameDialog(props);
-  const menu = createEntityCardMenu(props, rename.open);
+  const menu = createEntityCardMenu(props);
   const rowRef = useMeasuredItemRow(props.onLayout);
   const { wrap } = useDraggableRow(
     { onStart: props.onDragStart, onMove: props.onDragMove, onEnd: props.onDragEnd },

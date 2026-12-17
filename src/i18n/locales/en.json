@@ -27,7 +27,6 @@
   },
   "home": {
     "itemMenu": "Item menu",
-    "rename": "Rename",
     "unknownUser": "Unknown user",
     "signOutTitle": "Sign out?",
     "signOutMessage": "Sign out as",
@@ -457,6 +456,25 @@
   },
   "userList": {
     "youSuffix": " (you)"
+  },
+  "actionMenu": {
+    "members": "Members",
+    "assign": "Assign",
+    "category": "Category",
+    "image": "Image",
+    "url": "URL",
+    "copy": "Copy",
+    "remove": "Remove",
+    "move": "Move",
+    "sortAlpha": "Sort",
+    "removeAll": "Remove",
+    "share": "Share",
+    "pin": "Pin",
+    "template": "Template",
+    "notTemplate": "Unmark",
+    "uncheck": "Uncheck",
+    "ticked": "Ticked",
+    "withoutItems": "Empty"
   },
   "common": {
     "pendingDeletionTitle": "Account pending deletion",

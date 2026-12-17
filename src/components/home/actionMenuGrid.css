@@ -1,0 +1,101 @@
+/* Icon-grid context menus: soft tiles on white, no cell borders. */
+.action-menu-grid-sheet {
+  width: calc(100% - 3 * var(--action-menu-sm));
+  border-radius: 16px;
+}
+.action-menu-grid-sheet .action-menu-header {
+  padding: var(--action-menu-md) var(--action-menu-md) 12px;
+  border-bottom: 0;
+}
+.action-menu-grid {
+  display: grid;
+  grid-template-columns: repeat(var(--action-grid-cols), minmax(0, 1fr));
+  gap: 8px;
+  /* Small menus keep the same tile size instead of stretching:
+     cap the grid width per column count and centre it. */
+  width: 100%;
+  max-width: calc(var(--action-grid-cols) * 88px + (var(--action-grid-cols) - 1) * 8px + 24px);
+  min-height: 0;
+  margin-inline: auto;
+  padding: 12px 12px var(--action-menu-sm);
+  overflow-y: auto;
+}
+.action-menu-grid-cell {
+  position: relative;
+  display: flex;
+  min-height: 76px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 12px 4px 10px;
+  border: 0;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--action-menu-muted) 8%, var(--action-menu-surface));
+  color: var(--action-menu-text);
+  font: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.action-menu-grid-cell:active {
+  background: color-mix(in srgb, var(--action-menu-muted) 16%, var(--action-menu-surface));
+}
+.action-menu-grid-cell:focus-visible {
+  outline: 2px solid var(--action-menu-primary-strong);
+  outline-offset: 2px;
+}
+.action-menu-grid-cell .mdi {
+  color: var(--action-menu-muted);
+  font-size: 24px;
+  line-height: 1;
+}
+.action-menu-grid-label {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: clamp(10.5px, 3.33vw, 12px);
+  font-weight: 500;
+  line-height: 1.2;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.action-menu-grid-badge {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  min-width: 20px;
+  padding: 1px 5px;
+  border-radius: 10px;
+  background: var(--action-menu-surface);
+  color: var(--action-menu-muted);
+  font-size: 12px;
+  font-weight: 700;
+  text-align: center;
+}
+.action-menu-grid-cell.action-menu-item-danger {
+  background: color-mix(in srgb, var(--action-menu-danger) 7%, var(--action-menu-surface));
+  color: var(--action-menu-danger);
+}
+.action-menu-grid-cell.action-menu-item-danger:active {
+  background: color-mix(in srgb, var(--action-menu-danger) 14%, var(--action-menu-surface));
+}
+.action-menu-grid-cell.action-menu-item-danger .mdi {
+  color: var(--action-menu-danger);
+}
+.action-menu-grid-cancel {
+  flex: none;
+  margin: 4px 12px 12px;
+  padding: 13px;
+  border: 0;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--action-menu-muted) 8%, var(--action-menu-surface));
+  color: var(--action-menu-text);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.action-menu-grid-cancel:active {
+  background: color-mix(in srgb, var(--action-menu-muted) 16%, var(--action-menu-surface));
+}
