@@ -253,6 +253,8 @@
     "createAccountInstead": "Skapa konto istället",
     "email": "E-post",
     "password": "Lösenord",
+    "showPassword": "Visa lösenord",
+    "hidePassword": "Dölj lösenord",
     "login": "Logga in",
     "signingIn": "Loggar in...",
     "creatingAccount": "Skapar konto...",
@@ -595,3 +597,4 @@
     }
   }
 }
+

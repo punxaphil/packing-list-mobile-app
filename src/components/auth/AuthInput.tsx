@@ -1,4 +1,7 @@
+import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { FormField } from "../shared/FormField.tsx";
+import "./passwordToggle.css";
 
 type AuthInputProps = {
   label: string;
@@ -20,11 +23,14 @@ export const AuthInput = ({
   type = "text",
   autoComplete,
   autoCapitalize,
-}: AuthInputProps) => (
-  <FormField label={label}>
+}: AuthInputProps) => {
+  const { t } = useTranslation();
+  const [passwordVisible, setPasswordVisible] = useState(false);
+  const isPassword = type === "password";
+  const input = (
     <input
-      className="auth-input"
-      type={type}
+      className={isPassword ? "auth-input auth-input-password" : "auth-input"}
+      type={isPassword && passwordVisible ? "text" : type}
       value={value}
       disabled={disabled}
       autoComplete={autoComplete}
@@ -37,5 +43,27 @@ export const AuthInput = ({
         }
       }}
     />
-  </FormField>
-);
+  );
+  return (
+    <FormField label={label}>
+      {isPassword ? (
+        <div className="auth-password-field">
+          {input}
+          <button
+            type="button"
+            className="auth-password-toggle"
+            disabled={disabled}
+            aria-label={t(passwordVisible ? "auth.hidePassword" : "auth.showPassword")}
+            aria-pressed={passwordVisible}
+            onMouseDown={(event) => event.preventDefault()}
+            onClick={() => setPasswordVisible((visible) => !visible)}
+          >
+            <span className={`mdi ${passwordVisible ? "mdi-eye-off-outline" : "mdi-eye-outline"}`} aria-hidden="true" />
+          </button>
+        </div>
+      ) : (
+        input
+      )}
+    </FormField>
+  );
+};

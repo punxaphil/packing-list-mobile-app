@@ -253,6 +253,8 @@
     "createAccountInstead": "Create account instead",
     "email": "Email",
     "password": "Password",
+    "showPassword": "Show password",
+    "hidePassword": "Hide password",
     "login": "Login",
     "signingIn": "Signing in...",
     "creatingAccount": "Creating account...",
@@ -594,3 +596,4 @@
     }
   }
 }
+
