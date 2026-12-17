@@ -35,39 +35,58 @@ export const buildListCardMenuItems = ({
   if (!canEdit) {
     // Readonly: sharing a PDF only reads the list, everything else writes.
     return [
-      { text: i18next.t("listShare.title"), onPress: showShare },
+      { text: i18next.t("listShare.title"), icon: "file-pdf-box", onPress: showShare },
       { text: listCopy.cancel, style: "cancel" as const },
     ];
   }
   const items: ActionSheetItem[] = [
-    { text: listCopy.rename, onPress: showRename },
-    { text: i18next.t("listShare.title"), onPress: showShare },
-    { text: listCopy.copy, onPress: () => void actions.onCopy(list) },
+    { text: listCopy.rename, icon: "pencil-outline", onPress: showRename },
+    { text: i18next.t("listShare.title"), icon: "file-pdf-box", onPress: showShare },
+    { text: listCopy.copy, icon: "content-copy", onPress: () => void actions.onCopy(list) },
   ];
   if (showImageMenuAction)
     items.push({
       text: hasImage ? CATEGORY_COPY.updateImage : CATEGORY_COPY.addImage,
+      icon: "image-outline",
       onPress: handleImageAction,
     });
-  if (list.archived) items.push({ text: listCopy.restore, onPress: () => void actions.onRestore(list) });
+  if (list.archived)
+    items.push({
+      text: listCopy.restore,
+      icon: "archive-arrow-up-outline",
+      onPress: () => void actions.onRestore(list),
+    });
   else {
     items.push(
       list.pinned
-        ? { text: listCopy.unpin, onPress: () => void actions.onUnpin(list) }
-        : { text: listCopy.pinToTop, onPress: () => void actions.onPin(list) }
+        ? { text: listCopy.unpin, icon: "pin-off-outline", onPress: () => void actions.onUnpin(list) }
+        : { text: listCopy.pinToTop, icon: "pin-outline", onPress: () => void actions.onPin(list) }
     );
     if (list.isTemplate)
-      items.push({ text: listCopy.unsetTemplate, onPress: () => void actions.onunsetTemplate(list) });
+      items.push({
+        text: listCopy.unsetTemplate,
+        icon: "file-document-outline",
+        onPress: () => void actions.onunsetTemplate(list),
+      });
     else {
-      items.push({ text: listCopy.setAsTemplate, onPress: () => void actions.onSetTemplate(list) });
-      items.push({ text: listCopy.archive, onPress: () => void actions.onArchive(list) });
-      items.push({ text: listCopy.uncheckAll, onPress: showUncheckConfirm, disabled: !(list.packedCount ?? 0) });
+      items.push({
+        text: listCopy.setAsTemplate,
+        icon: "file-star-outline",
+        onPress: () => void actions.onSetTemplate(list),
+      });
+      items.push({ text: listCopy.archive, icon: "archive-outline", onPress: () => void actions.onArchive(list) });
+      items.push({
+        text: listCopy.uncheckAll,
+        icon: "checkbox-multiple-blank-outline",
+        onPress: showUncheckConfirm,
+        disabled: !(list.packedCount ?? 0),
+      });
     }
   }
-  if (showMoveToSpace) items.push({ text: listCopy.moveToSpace, onPress: showMoveToSpace });
+  if (showMoveToSpace) items.push({ text: listCopy.moveToSpace, icon: "swap-horizontal", onPress: showMoveToSpace });
   return [
     ...items,
-    { text: listCopy.delete, style: "destructive" as const, onPress: showDeleteConfirm },
+    { text: listCopy.delete, icon: "trash-can-outline", style: "destructive" as const, onPress: showDeleteConfirm },
     { text: listCopy.cancel, style: "cancel" as const },
   ];
 };

@@ -66,6 +66,8 @@ export const useEmptyEntityBulkEdit = <T extends NamedEntity>({
     showActionSheet(copy.bulkEdit, [
       {
         text: i18next.t(menuKey, { count: targets.length }),
+        icon: "trash-can-outline",
+        badge: targets.length,
         disabled: targets.length === 0,
         disabledReason: copy.bulkNone,
         onPress: () =>

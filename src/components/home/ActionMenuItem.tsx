@@ -7,6 +7,8 @@ import "./actionMenuItem.css";
 
 export type ActionMenuItem = {
   text: string;
+  icon?: string;
+  badge?: number;
   style?: "default" | "destructive" | "cancel";
   onPress?: () => void;
   disabled?: boolean;
@@ -21,6 +23,30 @@ type Props = {
   item: ActionMenuItem;
   onSelect: (action?: () => void) => void;
   members?: MemberInfo[];
+};
+
+export const GridMenuItem = ({ item, onSelect }: Omit<Props, "members">) => {
+  const { show: showToast } = useToast();
+  const handlePress = () => {
+    if (item.disabled) {
+      if (item.disabledReason) showToast(item.disabledReason);
+      return;
+    }
+    onSelect(item.onPress);
+  };
+  return (
+    <button
+      type="button"
+      className={`action-menu-grid-cell${item.disabled ? " action-menu-item-disabled" : ""}${item.style === "destructive" ? " action-menu-item-danger" : ""}`}
+      onClick={handlePress}
+      aria-label={item.text}
+      aria-disabled={item.disabled || undefined}
+      title={item.disabled && item.disabledReason ? item.disabledReason : item.text}
+    >
+      <span className={`mdi mdi-${item.icon}`} aria-hidden="true" />
+      {item.badge !== undefined && <span className="action-menu-grid-badge">{item.badge}</span>}
+    </button>
+  );
 };
 
 export const MenuItem = ({ item, onSelect, members }: Props) => {

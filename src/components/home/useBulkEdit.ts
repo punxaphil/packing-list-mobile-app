@@ -53,6 +53,8 @@ export const useBulkEdit = (items: PackItem[], writeDb: WriteDb) => {
     showActionSheet(homeCopy.bulkEdit, [
       {
         text: i18next.t("home.removeTickedItemsCount", { count: tickedItems.length }),
+        icon: "trash-can-outline",
+        badge: tickedItems.length,
         disabled: tickedItems.length === 0,
         disabledReason: homeCopy.noTickedItems,
         onPress: () =>
@@ -66,6 +68,8 @@ export const useBulkEdit = (items: PackItem[], writeDb: WriteDb) => {
       },
       {
         text: i18next.t("home.removeAllMembersCount", { count: assignedItems.length }),
+        icon: "account-multiple-remove-outline",
+        badge: assignedItems.length,
         disabled: assignedItems.length === 0,
         disabledReason: homeCopy.noAssignedMembers,
         onPress: () =>

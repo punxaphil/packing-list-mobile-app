@@ -50,11 +50,16 @@ export const CategoryHeader = ({
     showActionSheet(
       section.title,
       [
-        ...(isUncategorized ? [] : [{ text: homeCopy.rename, onPress: onRename }]),
-        { text: homeCopy.categoryMenuAddItem, onPress: onAdd },
-        { text: CATEGORY_COPY.changeCategory, onPress: onMoveCategory },
-        { text: homeCopy.categoryMenuSortAlpha, onPress: onSortAlpha },
-        { text: homeCopy.categoryMenuDeleteItems, style: "destructive", onPress: onDeleteItems },
+        ...(isUncategorized ? [] : [{ text: homeCopy.rename, icon: "pencil-outline", onPress: onRename }]),
+        { text: homeCopy.categoryMenuAddItem, icon: "plus", onPress: onAdd },
+        { text: CATEGORY_COPY.changeCategory, icon: "folder-move-outline", onPress: onMoveCategory },
+        { text: homeCopy.categoryMenuSortAlpha, icon: "sort-alphabetical-ascending", onPress: onSortAlpha },
+        {
+          text: homeCopy.categoryMenuDeleteItems,
+          icon: "trash-can-outline",
+          style: "destructive",
+          onPress: onDeleteItems,
+        },
       ],
       { color, imageUrl }
     );

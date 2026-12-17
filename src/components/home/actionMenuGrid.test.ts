@@ -1,0 +1,38 @@
+import { describe, expect, it } from "vitest";
+import { actionGridColumns, isActionGrid } from "./actionMenuGrid.ts";
+
+describe("isActionGrid", () => {
+  it("is a grid when every action has an icon", () => {
+    expect(isActionGrid([{ icon: "pencil-outline" }, { icon: "trash-can-outline", style: "destructive" }])).toBe(true);
+  });
+
+  it("ignores the cancel item, which gets the close icon", () => {
+    expect(isActionGrid([{ icon: "pencil-outline" }, { style: "cancel" }])).toBe(true);
+  });
+
+  it("keeps the text list for confirmations and pickers without icons", () => {
+    expect(isActionGrid([{ style: "destructive" }, { style: "cancel" }])).toBe(false);
+    expect(isActionGrid([{ icon: "pencil-outline" }, {}])).toBe(false);
+    expect(isActionGrid([])).toBe(false);
+  });
+
+  it("keeps the text list for space rows", () => {
+    expect(isActionGrid([{ icon: "pencil-outline", space: { id: "1" } }])).toBe(false);
+  });
+});
+
+describe("actionGridColumns", () => {
+  it("lays out the item menu (7 actions + cancel) as 4x2", () => {
+    expect(actionGridColumns(8)).toBe(4);
+  });
+
+  it("keeps smaller and larger menus near-square", () => {
+    expect(actionGridColumns(2)).toBe(2);
+    expect(actionGridColumns(4)).toBe(4);
+    expect(actionGridColumns(5)).toBe(3);
+    expect(actionGridColumns(6)).toBe(3);
+    expect(actionGridColumns(7)).toBe(4);
+    expect(actionGridColumns(9)).toBe(3);
+    expect(actionGridColumns(10)).toBe(5);
+  });
+});

@@ -2,6 +2,10 @@ import type { Space } from "~/types/Space.ts";
 
 export type ActionSheetItem = {
   text: string;
+  /** mdi icon name without the mdi- prefix; menus where every action has one render as an icon grid. */
+  icon?: string;
+  /** Small count shown on the grid cell, e.g. how many items a bulk action affects. */
+  badge?: number;
   style?: "default" | "destructive" | "cancel";
   onPress?: () => void;
   disabled?: boolean;

@@ -9,13 +9,28 @@ export const createItemRowMenu = (props: CategoryItemRowProps, onOpenUrlEditor: 
   showActionSheet(
     props.item.name,
     [
-      { text: homeCopy.rename, onPress: props.onOpenRename },
-      { text: assignMembersCopy.title, onPress: props.onOpenAssignMembers },
-      { text: CATEGORY_COPY.changeCategory, onPress: props.onOpenMoveCategory },
-      { text: props.itemImage ? CATEGORY_COPY.updateImage : CATEGORY_COPY.addImage, onPress: props.onOpenImagePicker },
-      { text: i18next.t(props.item.url ? "home.editItemUrl" : "home.addItemUrl"), onPress: onOpenUrlEditor },
-      ...(props.hasOtherLists ? [{ text: copyToListCopy.title, onPress: props.onOpenCopyToList }] : []),
-      { text: homeCopy.deleteItem, style: "destructive", onPress: () => props.onDeleteItem(props.item.id) },
+      { text: homeCopy.rename, icon: "pencil-outline", onPress: props.onOpenRename },
+      { text: assignMembersCopy.title, icon: "account-multiple-outline", onPress: props.onOpenAssignMembers },
+      { text: CATEGORY_COPY.changeCategory, icon: "view-grid-outline", onPress: props.onOpenMoveCategory },
+      {
+        text: props.itemImage ? CATEGORY_COPY.updateImage : CATEGORY_COPY.addImage,
+        icon: "image-outline",
+        onPress: props.onOpenImagePicker,
+      },
+      {
+        text: i18next.t(props.item.url ? "home.editItemUrl" : "home.addItemUrl"),
+        icon: "link-variant",
+        onPress: onOpenUrlEditor,
+      },
+      ...(props.hasOtherLists
+        ? [{ text: copyToListCopy.title, icon: "content-copy", onPress: props.onOpenCopyToList }]
+        : []),
+      {
+        text: homeCopy.deleteItem,
+        icon: "trash-can-outline",
+        style: "destructive",
+        onPress: () => props.onDeleteItem(props.item.id),
+      },
     ],
     { color: props.color, imageUrl: props.itemImage?.url }
   );
