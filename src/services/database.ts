@@ -24,6 +24,8 @@ import { NamedEntity } from "~/types/NamedEntity.ts";
 import { PackItem } from "~/types/PackItem.ts";
 import { createBulkPackItemOperations } from "./bulkPackItems.ts";
 import { type ChangeActor, logItemAdded, logItemDeleted, logItemImage, logItemUpdated } from "./changeLog.ts";
+import { commitBulkWrites } from "./commitBulkWrites.ts";
+import { CopyItemsError, type CopyItemsResult, planItemCopy, resetMemberChecks } from "./copyItems.ts";
 import { firestore } from "./firebase.ts";
 import { getPackItemChecked, normalizePackItem, withPackItemMembers } from "./packItemState.ts";
 import { sortEntities } from "./utils.ts";
@@ -149,6 +151,13 @@ async function assertPackingListExists(spaceId: string, packingList: string) {
   if (!packingList) throw new Error("Pack item must belong to a packing list");
   const snapshot = await getDoc(spaceDoc(spaceId, PACKING_LISTS_KEY, packingList));
   if (!snapshot.exists()) throw new Error("Pack item references a missing packing list");
+}
+
+async function assertCopyTargetList(spaceId: string, packingList: string) {
+  if (!packingList) throw new Error("Pack item must belong to a packing list");
+  const snapshot = await getDoc(spaceDoc(spaceId, PACKING_LISTS_KEY, packingList));
+  if (!snapshot.exists()) throw new Error("Pack item references a missing packing list");
+  if (snapshot.data().archived) throw new Error("Cannot copy items to an archived list");
 }
 
 async function getPackItem(spaceId: string, id: string): Promise<PackItem | undefined> {
@@ -396,18 +405,54 @@ export function createWriteDb(spaceId: string, actor?: ChangeActor, canEdit = tr
       const q = query(spaceColl(spaceId, PACK_ITEMS_KEY), where("packingList", "==", packingListId));
       return fromQueryResult(await getDocs(q)) as PackItem[];
     },
+    /**
+     * Copy items into another list in the same space, as one bulk operation.
+     * Duplicates (same name in the same category in the target) are skipped,
+     * category/member assignments/rank/url are kept, the new items start
+     * unchecked (member packed flags reset too) and images are not copied —
+     * the same semantics as copying a whole list. Archived targets refuse.
+     * Writes are split under Firestore's 500-write batch limit; if a later
+     * batch fails, CopyItemsError reports how many items already landed.
+     * Like whole-list copying this writes no per-item change-log entries.
+     */
+    async copyItemsToList(items: PackItem[], targetListId: string): Promise<CopyItemsResult> {
+      await assertCopyTargetList(spaceId, targetListId);
+      const existing = await db.getPackItemsForList(targetListId);
+      const { toCopy, skipped } = planItemCopy(items, existing);
+      let copied = 0;
+      try {
+        await commitBulkWrites(
+          toCopy.map((item) => ({
+            writes: [
+              {
+                apply: (batch: WriteBatch) => {
+                  db.addPackItemBatch(
+                    batch,
+                    item.name,
+                    resetMemberChecks(item.members),
+                    item.category,
+                    item.rank,
+                    targetListId,
+                    item.url
+                  );
+                },
+              },
+            ],
+            completed: 1,
+          })),
+          (completed) => {
+            copied = completed;
+          }
+        );
+      } catch (error) {
+        throw new CopyItemsError(copied, error);
+      }
+      return { copied: toCopy.length, skipped };
+    },
     async copyPackItemsToList(sourceListId: string, targetListId: string): Promise<void> {
       const items = await db.getPackItemsForList(sourceListId);
       if (items.length === 0) return;
-      const existing = await db.getPackItemsForList(targetListId);
-      const existingKeys = new Set(existing.map((i) => `${i.category}::${i.name.toLowerCase()}`));
-      const unique = items.filter((i) => !existingKeys.has(`${i.category}::${i.name.toLowerCase()}`));
-      if (unique.length === 0) return;
-      const batch = writeBatch(firestore);
-      for (const item of unique) {
-        db.addPackItemBatch(batch, item.name, item.members, item.category, item.rank, targetListId, item.url);
-      }
-      await batch.commit();
+      await db.copyItemsToList(items, targetListId);
     },
     async uncheckAllItems(packingListId: string): Promise<void> {
       const items = await db.getPackItemsForList(packingListId);

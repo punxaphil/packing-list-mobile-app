@@ -3,6 +3,7 @@ import { memo, useCallback, useEffect, useState } from "react";
 import { useSpace } from "~/providers/SpaceContext.ts";
 import { runBusyOperation } from "~/services/busyOperation.ts";
 import { runBusyTasks } from "~/services/busyTasks.ts";
+import { CopyItemsError, categoryCopySource } from "~/services/copyItems.ts";
 import { getPackItemChecked } from "~/services/packItemState.ts";
 import { DuplicateNameError } from "~/types/DuplicateNameError.ts";
 import { Image } from "~/types/Image.ts";
@@ -83,6 +84,7 @@ const CategorySectionImpl = (props: CategorySectionProps) => {
   const [moveItem, setMoveItem] = useState<PackItem | null>(null);
   const [moveCategoryVisible, setMoveCategoryVisible] = useState(false);
   const [copyItem, setCopyItem] = useState<PackItem | null>(null);
+  const [copyCategoryVisible, setCopyCategoryVisible] = useState(false);
   const [pendingToggle, setPendingToggle] = useState<boolean | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [renameItem, setRenameItem] = useState<PackItem | null>(null);
@@ -134,6 +136,26 @@ const CategorySectionImpl = (props: CategorySectionProps) => {
         return;
       }
       throw e;
+    }
+  };
+  const hasOtherLists = props.lists.some((list) => list.id !== props.currentListId && !list.archived);
+  const handleCopyCategory = async (list: PackingListSummary) => {
+    // All items of the category, never the filtered/searched subset on screen.
+    const source = categoryCopySource(props.allItems, props.section.category.id);
+    if (source.length === 0) return;
+    try {
+      const { copied, skipped } = await runBusyOperation(() => writeDb.copyItemsToList(source, list.id), {
+        message: "copyingItems",
+      });
+      showToast(categoryCopyToast(copied, skipped, list.name), 3000);
+    } catch (error) {
+      const copiedBeforeError = error instanceof CopyItemsError ? error.copiedBeforeError : 0;
+      showToast(
+        copiedBeforeError > 0
+          ? i18next.t("copyToList.categoryCopyPartial", { count: copiedBeforeError, list: list.name })
+          : i18next.t("copyToList.categoryCopyFailed"),
+        3000
+      );
     }
   };
   const handleCategoryToggle = (checked: boolean) => {
@@ -192,6 +214,7 @@ const CategorySectionImpl = (props: CategorySectionProps) => {
         pendingToggle={pendingToggle}
         onSortAlpha={() => props.onSortCategoryAlpha(props.section.items)}
         onMoveCategory={() => setMoveCategoryVisible(true)}
+        onCopyCategory={hasOtherLists ? () => setCopyCategoryVisible(true) : undefined}
         onDeleteItems={() => setConfirmDelete(true)}
         onRename={openRenameCategory}
       />
@@ -240,6 +263,13 @@ const CategorySectionImpl = (props: CategorySectionProps) => {
         onClose={() => setCopyItem(null)}
         onSelect={handleCopyToList}
       />
+      <CopyToListModal
+        visible={copyCategoryVisible}
+        lists={props.lists}
+        currentListId={props.currentListId}
+        onClose={() => setCopyCategoryVisible(false)}
+        onSelect={handleCopyCategory}
+      />
       <DialogShell
         visible={confirmDelete}
         title={HOME_COPY.categoryMenuDeleteItems}
@@ -284,6 +314,12 @@ const CategorySectionImpl = (props: CategorySectionProps) => {
   );
 };
 
+const categoryCopyToast = (copied: number, skipped: number, listName: string) => {
+  if (copied === 0) return i18next.t("copyToList.categoryAllExist", { list: listName });
+  if (skipped === 0) return i18next.t("copyToList.categoryCopied", { count: copied, list: listName });
+  return i18next.t("copyToList.categoryCopiedWithSkipped", { count: copied, skipped, list: listName });
+};
+
 const areSectionPropsEqual = (prev: CategorySectionProps, next: CategorySectionProps): boolean => {
   if (prev.columnCount !== next.columnCount) return false;
   if (prev.allItems !== next.allItems) return false;
@@ -299,6 +335,13 @@ const areSectionPropsEqual = (prev: CategorySectionProps, next: CategorySectionP
     }
   }
   if (prev.color !== next.color) return false;
+  if (prev.currentListId !== next.currentListId) return false;
+  if (prev.lists.length !== next.lists.length) return false;
+  for (let i = 0; i < prev.lists.length; i++) {
+    const pList = prev.lists[i];
+    const nList = next.lists[i];
+    if (pList.id !== nList.id || pList.name !== nList.name || !!pList.archived !== !!nList.archived) return false;
+  }
   if (prev.isTemplateList !== next.isTemplateList) return false;
   if (prev.canEdit !== next.canEdit) return false;
   if (prev.search.currentMatchId !== next.search.currentMatchId) return false;

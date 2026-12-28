@@ -6,6 +6,7 @@ import { CATEGORY_COPY } from "../shared/entityStyles.ts";
 import { AppCheckbox } from "./AppCheckbox.tsx";
 import { homeCopy } from "./copy.ts";
 import type { SectionGroup } from "./itemsSectionHelpers.ts";
+import { copyToListCopy } from "./listCopy.ts";
 import { showActionSheet } from "./showActionSheet.ts";
 import { CHECKBOX_SIZE, homeColors } from "./theme.ts";
 import "./categoryHeader.css";
@@ -22,6 +23,8 @@ type CategoryHeaderProps = {
   pendingToggle: boolean | null;
   onSortAlpha: () => void;
   onMoveCategory: () => void;
+  /** Copy every item of the category to another list; omitted when no other list exists. */
+  onCopyCategory?: () => void;
   onDeleteItems: () => void;
   onRename: () => void;
 };
@@ -38,6 +41,7 @@ export const CategoryHeader = ({
   pendingToggle,
   onSortAlpha,
   onMoveCategory,
+  onCopyCategory,
   onDeleteItems,
   onRename,
 }: CategoryHeaderProps) => {
@@ -57,6 +61,16 @@ export const CategoryHeader = ({
           icon: "folder-move-outline",
           onPress: onMoveCategory,
         },
+        ...(onCopyCategory
+          ? [
+              {
+                text: copyToListCopy.title,
+                shortLabel: i18next.t("actionMenu.copy"),
+                icon: "content-copy",
+                onPress: onCopyCategory,
+              },
+            ]
+          : []),
         {
           text: homeCopy.categoryMenuSortAlpha,
           shortLabel: i18next.t("actionMenu.sortAlpha"),
