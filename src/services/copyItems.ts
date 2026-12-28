@@ -1,3 +1,4 @@
+import type { MemberPackItem } from "~/types/MemberPackItem.ts";
 import type { PackItem } from "~/types/PackItem.ts";
 
 export type CopyItemsResult = { copied: number; skipped: number };
@@ -39,6 +40,15 @@ export function planItemCopy(source: PackItem[], existing: PackItem[]) {
     }
   }
   return { toCopy, skipped };
+}
+
+/**
+ * Member assignments carry over to the copy, their packed flags do not:
+ * an assigned item's checked state derives from its members, so keeping
+ * the flags would make the copy look already packed.
+ */
+export function resetMemberChecks(members: MemberPackItem[]): MemberPackItem[] {
+  return members.map((member) => ({ ...member, checked: false }));
 }
 
 /**

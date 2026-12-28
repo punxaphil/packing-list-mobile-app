@@ -335,9 +335,13 @@ const areSectionPropsEqual = (prev: CategorySectionProps, next: CategorySectionP
     }
   }
   if (prev.color !== next.color) return false;
-  const hasOtherLists = (sectionProps: CategorySectionProps) =>
-    sectionProps.lists.some((list) => list.id !== sectionProps.currentListId && !list.archived);
-  if (hasOtherLists(prev) !== hasOtherLists(next)) return false;
+  if (prev.currentListId !== next.currentListId) return false;
+  if (prev.lists.length !== next.lists.length) return false;
+  for (let i = 0; i < prev.lists.length; i++) {
+    const pList = prev.lists[i];
+    const nList = next.lists[i];
+    if (pList.id !== nList.id || pList.name !== nList.name || !!pList.archived !== !!nList.archived) return false;
+  }
   if (prev.isTemplateList !== next.isTemplateList) return false;
   if (prev.canEdit !== next.canEdit) return false;
   if (prev.search.currentMatchId !== next.search.currentMatchId) return false;

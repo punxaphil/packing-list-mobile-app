@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { PackItem } from "~/types/PackItem.ts";
-import { categoryCopySource, planItemCopy } from "./copyItems.ts";
+import { categoryCopySource, planItemCopy, resetMemberChecks } from "./copyItems.ts";
 
 const item = (name: string, category = "clothes", overrides: Partial<PackItem> = {}): PackItem => ({
   id: `${category}-${name}`,
@@ -50,6 +50,20 @@ describe("planItemCopy", () => {
 
   it("handles an empty source category", () => {
     expect(planItemCopy([], [item("Shirt")])).toEqual({ toCopy: [], skipped: 0 });
+  });
+});
+
+describe("resetMemberChecks", () => {
+  it("keeps the assignments but clears every packed flag", () => {
+    const members = [
+      { id: "johan", checked: true },
+      { id: "frida", checked: false },
+    ];
+    expect(resetMemberChecks(members)).toEqual([
+      { id: "johan", checked: false },
+      { id: "frida", checked: false },
+    ]);
+    expect(members[0].checked).toBe(true);
   });
 });
 

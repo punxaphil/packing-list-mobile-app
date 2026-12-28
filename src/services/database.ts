@@ -25,7 +25,7 @@ import { PackItem } from "~/types/PackItem.ts";
 import { createBulkPackItemOperations } from "./bulkPackItems.ts";
 import { type ChangeActor, logItemAdded, logItemDeleted, logItemImage, logItemUpdated } from "./changeLog.ts";
 import { commitBulkWrites } from "./commitBulkWrites.ts";
-import { CopyItemsError, type CopyItemsResult, planItemCopy } from "./copyItems.ts";
+import { CopyItemsError, type CopyItemsResult, planItemCopy, resetMemberChecks } from "./copyItems.ts";
 import { firestore } from "./firebase.ts";
 import { getPackItemChecked, normalizePackItem, withPackItemMembers } from "./packItemState.ts";
 import { sortEntities } from "./utils.ts";
@@ -151,6 +151,13 @@ async function assertPackingListExists(spaceId: string, packingList: string) {
   if (!packingList) throw new Error("Pack item must belong to a packing list");
   const snapshot = await getDoc(spaceDoc(spaceId, PACKING_LISTS_KEY, packingList));
   if (!snapshot.exists()) throw new Error("Pack item references a missing packing list");
+}
+
+async function assertCopyTargetList(spaceId: string, packingList: string) {
+  if (!packingList) throw new Error("Pack item must belong to a packing list");
+  const snapshot = await getDoc(spaceDoc(spaceId, PACKING_LISTS_KEY, packingList));
+  if (!snapshot.exists()) throw new Error("Pack item references a missing packing list");
+  if (snapshot.data().archived) throw new Error("Cannot copy items to an archived list");
 }
 
 async function getPackItem(spaceId: string, id: string): Promise<PackItem | undefined> {
@@ -401,14 +408,15 @@ export function createWriteDb(spaceId: string, actor?: ChangeActor, canEdit = tr
     /**
      * Copy items into another list in the same space, as one bulk operation.
      * Duplicates (same name in the same category in the target) are skipped,
-     * category/members/rank/url are kept, the new items start unchecked and
-     * images are not copied — the same semantics as copying a whole list.
+     * category/member assignments/rank/url are kept, the new items start
+     * unchecked (member packed flags reset too) and images are not copied —
+     * the same semantics as copying a whole list. Archived targets refuse.
      * Writes are split under Firestore's 500-write batch limit; if a later
      * batch fails, CopyItemsError reports how many items already landed.
      * Like whole-list copying this writes no per-item change-log entries.
      */
     async copyItemsToList(items: PackItem[], targetListId: string): Promise<CopyItemsResult> {
-      await assertPackingListExists(spaceId, targetListId);
+      await assertCopyTargetList(spaceId, targetListId);
       const existing = await db.getPackItemsForList(targetListId);
       const { toCopy, skipped } = planItemCopy(items, existing);
       let copied = 0;
@@ -418,7 +426,15 @@ export function createWriteDb(spaceId: string, actor?: ChangeActor, canEdit = tr
             writes: [
               {
                 apply: (batch: WriteBatch) => {
-                  db.addPackItemBatch(batch, item.name, item.members, item.category, item.rank, targetListId, item.url);
+                  db.addPackItemBatch(
+                    batch,
+                    item.name,
+                    resetMemberChecks(item.members),
+                    item.category,
+                    item.rank,
+                    targetListId,
+                    item.url
+                  );
                 },
               },
             ],
