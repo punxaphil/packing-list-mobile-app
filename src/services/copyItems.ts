@@ -48,7 +48,14 @@ export function planItemCopy(source: PackItem[], existing: PackItem[]) {
  * the flags would make the copy look already packed.
  */
 export function resetMemberChecks(members: MemberPackItem[]): MemberPackItem[] {
-  return members.map((member) => ({ ...member, checked: false }));
+  // Whole-list copies pass raw Firestore items, whose assignments can still
+  // be legacy shapes (a bare member id string, or { memberId }); normalize
+  // those instead of spreading them into objects without an id.
+  return (members ?? []).flatMap((member) => {
+    const legacy = member as { id?: string; memberId?: string } | string;
+    const id = typeof legacy === "string" ? legacy : (legacy?.id ?? legacy?.memberId);
+    return id ? [{ id, checked: false }] : [];
+  });
 }
 
 /**

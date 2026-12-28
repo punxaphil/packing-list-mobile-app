@@ -65,6 +65,14 @@ describe("resetMemberChecks", () => {
     ]);
     expect(members[0].checked).toBe(true);
   });
+
+  it("normalizes legacy assignment shapes from raw Firestore items", () => {
+    const legacy = ["member-1", { memberId: "member-2", checked: true }, { checked: true }] as never[];
+    expect(resetMemberChecks(legacy)).toEqual([
+      { id: "member-1", checked: false },
+      { id: "member-2", checked: false },
+    ]);
+  });
 });
 
 describe("categoryCopySource", () => {
