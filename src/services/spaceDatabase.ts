@@ -288,6 +288,9 @@ export async function moveListToSpace(sourceSpaceId: string, targetSpaceId: stri
       : targetListDoc;
   const targetListId = targetListRef.id;
   const sourceListRef = doc(firestore, SPACES, sourceSpaceId, "packingLists", listId);
+  // On resume the destination may have been renamed or annotated since
+  // the interruption; only its marker is refreshed, never its metadata.
+  const resumedTargetExists = resumedListId ? (await getDoc(targetListRef)).exists() : false;
 
   // One write group per document pair, chunked by commitBulkWrites into
   // batches of at most 500 writes: a big list with a long change log would
@@ -348,13 +351,17 @@ export async function moveListToSpace(sourceSpaceId: string, targetSpaceId: stri
   // batch fails nothing was recorded, so the list is not trapped by a
   // pending move that never started.
   const targetListWrites: BulkWrite[] = [
-    {
-      apply: (batch) =>
-        batch.set(targetListRef, {
-          ...movedListData(listData),
-          pendingMoveFrom: { spaceId: sourceSpaceId, listId },
-        }),
-    },
+    resumedTargetExists
+      ? {
+          apply: (batch) => batch.update(targetListRef, { pendingMoveFrom: { spaceId: sourceSpaceId, listId } }),
+        }
+      : {
+          apply: (batch) =>
+            batch.set(targetListRef, {
+              ...movedListData(listData),
+              pendingMoveFrom: { spaceId: sourceSpaceId, listId },
+            }),
+        },
     ...(resumedListId
       ? []
       : [

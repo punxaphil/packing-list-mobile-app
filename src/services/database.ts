@@ -27,6 +27,7 @@ import { type ChangeActor, logItemAdded, logItemDeleted, logItemImage, logItemUp
 import { commitBulkWrites } from "./commitBulkWrites.ts";
 import { CopyItemsError, type CopyItemsResult, planItemCopy, resetMemberChecks } from "./copyItems.ts";
 import { firestore } from "./firebase.ts";
+import { incomingMoveSource, pendingMoveDestination } from "./moveListChanges.ts";
 import { getPackItemChecked, normalizePackItem, withPackItemMembers } from "./packItemState.ts";
 import { sortEntities } from "./utils.ts";
 
@@ -222,6 +223,12 @@ export function createWriteDb(spaceId: string, actor?: ChangeActor, canEdit = tr
       await logItemDeleted(spaceId, actor, before);
     },
     deletePackingList: async (id: string, onlyIfEmpty = false) => {
+      const listSnap = await getDoc(spaceDoc(spaceId, PACKING_LISTS_KEY, id));
+      if (listSnap.exists() && (pendingMoveDestination(listSnap.data()) || incomingMoveSource(listSnap.data()))) {
+        // Deleting either end of an interrupted move would strand the
+        // other end's marker and block it from ever moving again.
+        throw new Error("Finish the interrupted move of this list before deleting it");
+      }
       const batch = writeBatch(firestore);
       await deletePackItemsForList(spaceId, id, batch, onlyIfEmpty);
       await deleteImagesForEntity(spaceId, id, ["packingList", "packingLists"], batch);
