@@ -47,8 +47,12 @@ export function planAssignmentMove(items: PackItem[], fromMemberId: string, toMe
     const members: MemberPackItem[] = [];
     let targetPlaced = false;
     for (const member of item.members) {
+      // When the target is already assigned it keeps its position and only
+      // the source entries are removed; otherwise the target takes the
+      // source's place.
+      const isPlacement = member.id === toMemberId || (member.id === fromMemberId && toEntries.length === 0);
       if (member.id === fromMemberId || member.id === toMemberId) {
-        if (!targetPlaced) {
+        if (isPlacement && !targetPlaced) {
           members.push({ id: toMemberId, checked: mergedChecked });
           targetPlaced = true;
         }
