@@ -114,7 +114,7 @@ export const ItemsSection = (props: ItemsSectionProps) => {
   );
   const renameDialog = useRenameDialog(list, props.lists, renameList);
   const notesSheet = useListNotes(list, writeDb, canEdit);
-  const bulkEdit = useBulkEdit(optimisticItems, writeDb);
+  const bulkEdit = useBulkEdit(optimisticItems, writeDb, membersWithImages);
   if (!list) return null;
   const displayName = list.name?.trim() ? list.name : HOME_COPY.detailHeader;
   const listImage = props.imagesState.images.find((img) => img.type === "packingLists" && img.typeId === list.id);

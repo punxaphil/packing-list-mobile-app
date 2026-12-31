@@ -5,6 +5,7 @@ import type { ChangeAction, ChangeActor } from "./changeLog.ts";
 import { createChangeRecord } from "./changeRecord.ts";
 import { type BulkWrite, commitBulkWrites } from "./commitBulkWrites.ts";
 import { firestore } from "./firebase.ts";
+import { planAssignmentMove } from "./moveAssignments.ts";
 import { normalizePackItem, withoutPackItemMembers } from "./packItemState.ts";
 
 type ReportProgress = (completed: number) => void;
@@ -85,6 +86,43 @@ export function createBulkPackItemOperations(spaceId: string, actor?: ChangeActo
         );
       });
       await commitBulkWrites(writes, report);
+    },
+    async movePackItemMembers(items: PackItem[], fromMemberId: string, toMemberId: string, report: ReportProgress) {
+      const documents = await getBulkDocuments(
+        spaceId,
+        "packItems",
+        items.map((item) => item.id)
+      );
+      const currentItems = documents.map(itemFromDocument);
+      await assertListsExist(spaceId, currentItems);
+      // The destination member may have been deleted while the selection
+      // sheets were open; abort instead of reassigning to a nonexistent
+      // person and losing the source assignments.
+      if (!(await getDoc(doc(firestore, "spaces", spaceId, "members", toMemberId))).exists())
+        throw new Error("Destination member no longer exists");
+      const refById = new Map(documents.map((snapshot) => [snapshot.id, snapshot.ref]));
+      const writes = planAssignmentMove(currentItems, fromMemberId, toMemberId).map((move) =>
+        completeItem(
+          [
+            {
+              apply: (batch) =>
+                batch.update(
+                  refById.get(move.item.id) ?? doc(firestore, "spaces", spaceId, "packItems", move.item.id),
+                  {
+                    members: move.members,
+                    checked: move.checked,
+                  }
+                ),
+            },
+            ...changeWrite(spaceId, actor, move.item, move.action),
+          ],
+          1
+        )
+      );
+      await commitBulkWrites(writes, report);
+      // Items whose assignment changed under us are skipped above; the
+      // progress total still covers every target item.
+      if (writes.length < items.length) report(items.length);
     },
   };
 }

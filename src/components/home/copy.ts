@@ -27,6 +27,11 @@ type HomeCopy = {
   noTickedItems: string;
   noAssignedMembers: string;
   bulkEditError: string;
+  moveAssignments: string;
+  moveAssignmentsFrom: string;
+  moveAssignmentsTo: string;
+  moveAssignmentsConfirm: string;
+  moveAssignmentsNeedTwoMembers: string;
   newItem: string;
   listNoItems: string;
   itemSingular: string;
