@@ -367,7 +367,9 @@ export async function moveListToSpace(sourceSpaceId: string, targetSpaceId: stri
     if (!sourceSnap.exists()) throw new Error("Packing list no longer exists");
     const sourceData = sourceSnap.data();
     const pending = pendingMoveDestination(sourceData);
-    if (pending && pending.spaceId !== targetSpaceId) {
+    if (pending && (pending.spaceId !== targetSpaceId || pending.listId !== targetListId)) {
+      // Also covers two editors racing to the same space with different
+      // generated destination ids: only the recorded destination proceeds.
       throw new PendingMoveError(
         "Finish the interrupted move to its original destination before moving this list elsewhere"
       );

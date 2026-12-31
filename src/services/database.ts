@@ -105,7 +105,9 @@ function throwNamedEntityArrayError(type: string, packItems: PackItem[], packing
   ]);
 }
 
-async function deletePackItemsForList(spaceId: string, listId: string, batch: WriteBatch, onlyIfEmpty = false) {
+type DeleteSink = { delete: (ref: Parameters<WriteBatch["delete"]>[0]) => unknown };
+
+async function deletePackItemsForList(spaceId: string, listId: string, batch: DeleteSink, onlyIfEmpty = false) {
   const q = query(spaceColl(spaceId, PACK_ITEMS_KEY), where("packingList", "==", listId));
   const items = fromQueryResult<PackItem>(await getDocs(q));
   if (onlyIfEmpty && items.length) throw new Error("List is no longer empty");
@@ -114,7 +116,7 @@ async function deletePackItemsForList(spaceId: string, listId: string, batch: Wr
   }
 }
 
-async function deleteImagesForEntity(spaceId: string, id: string, types: string[], batch: WriteBatch) {
+async function deleteImagesForEntity(spaceId: string, id: string, types: string[], batch: DeleteSink) {
   const q = query(spaceColl(spaceId, IMAGES_KEY), where("typeId", "==", id));
   const images = fromQueryResult<{ id: string; type: string }>(await getDocs(q));
   const validTypes = new Set(types);
@@ -230,13 +232,14 @@ export function createWriteDb(spaceId: string, actor?: ChangeActor, canEdit = tr
         // other end's marker and block it from ever moving again.
         throw new PendingMoveError("Finish the interrupted move of this list before deleting it");
       }
-      const batch = writeBatch(firestore);
-      await deletePackItemsForList(spaceId, id, batch, onlyIfEmpty);
-      await deleteImagesForEntity(spaceId, id, ["packingList", "packingLists"], batch);
-      await batch.commit();
-      // Marker check and list deletion in one transaction, so a move
-      // starting concurrently cannot slip its marker in between and be
-      // stranded by this deletion.
+      // Collect child references first, then delete children and list in
+      // one transaction that checks the move markers: a move starting
+      // concurrently cannot slip its marker in between, and a refused
+      // deletion leaves the list's contents untouched.
+      const childRefs: Parameters<WriteBatch["delete"]>[0][] = [];
+      const collect: DeleteSink = { delete: (ref) => childRefs.push(ref) };
+      await deletePackItemsForList(spaceId, id, collect, onlyIfEmpty);
+      await deleteImagesForEntity(spaceId, id, ["packingList", "packingLists"], collect);
       await runTransaction(firestore, async (transaction) => {
         const ref = spaceDoc(spaceId, PACKING_LISTS_KEY, id);
         const snap = await transaction.get(ref);
@@ -244,6 +247,7 @@ export function createWriteDb(spaceId: string, actor?: ChangeActor, canEdit = tr
         if (pendingMoveDestination(snap.data()) || incomingMoveSource(snap.data())) {
           throw new PendingMoveError("Finish the interrupted move of this list before deleting it");
         }
+        for (const childRef of childRefs) transaction.delete(childRef);
         transaction.delete(ref);
       });
     },
