@@ -143,5 +143,15 @@ describe("move write ordering and chunking", () => {
         expect(applied.indexOf(`delete-${kind}-${index}`)).toBe(applied.indexOf(`set-${kind}-${index}`) + 1);
       }
     }
+    // Each pair shares one atomic batch: no batch may contain a set whose
+    // matching source delete landed in another batch.
+    for (const batch of mocks.batches) {
+      const labels = batch.set.mock.calls.map(([ref]) => String(ref).replace("writes/", ""));
+      for (const label of labels) {
+        if (label.startsWith("set-item-") || label.startsWith("set-change-")) {
+          expect(labels).toContain(label.replace("set-", "delete-"));
+        }
+      }
+    }
   });
 });

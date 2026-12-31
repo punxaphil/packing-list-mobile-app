@@ -72,6 +72,12 @@ export function planMovedChanges(
  * list still exists with whatever has not moved yet, the target holds the
  * part that did move, and nothing is lost — the log is never deleted from
  * the source without existing in the target, nor left behind in both.
+ *
+ * Known limitation, same as the rest of the app (e.g. item copying): the
+ * move is not locked against another editor changing the list in either
+ * space while it runs. Entries recorded in the source after the snapshot
+ * stay in the source space. A persisted migration lock across all writers
+ * and the rules would be a separate project.
  */
 export function orderMoveWriteGroups<T>(parts: {
   targetList: T[];
