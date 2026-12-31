@@ -18,6 +18,7 @@ const theme = {
   "--dialog-text": homeColors.text,
   "--dialog-muted": homeColors.muted,
   "--dialog-primary": homeColors.primaryStrong,
+  "--dialog-primary-soft": homeColors.primary,
   "--dialog-border": homeColors.border,
   "--dialog-danger": homeColors.danger,
   "--dialog-overlay": homeColors.overlayMuted,
