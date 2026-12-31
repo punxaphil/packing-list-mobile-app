@@ -73,6 +73,7 @@
     "removeMembersConfirm_one": "Ta bort medlemstilldelningar från {count} sak i den här listan? Medlemmarna raderas inte.",
     "removeMembersConfirm_other": "Ta bort medlemstilldelningar från {count} saker i den här listan? Medlemmarna raderas inte.",
     "bulkEditError": "Det gick inte att uppdatera alla saker. Försök igen.",
+    "pendingMoveBlocked": "Listan ingår i en avbruten flytt. Avsluta flytten genom att flytta listan från sitt ursprungliga space till samma mål-space igen först.",
     "moveAssignments": "Flytta mellan medlemmar",
     "moveAssignmentsFrom": "Flytta från",
     "moveAssignmentsTo": "Flytta till",
@@ -635,3 +636,4 @@
     }
   }
 }
+

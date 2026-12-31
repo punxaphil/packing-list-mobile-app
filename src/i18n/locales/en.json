@@ -73,6 +73,7 @@
     "removeMembersConfirm_one": "Remove member assignments from {count} item in this list? Members will not be deleted.",
     "removeMembersConfirm_other": "Remove member assignments from {count} items in this list? Members will not be deleted.",
     "bulkEditError": "Could not update all items. Please try again.",
+    "pendingMoveBlocked": "This list is part of an interrupted move. Finish it by moving the list from its original space to the same destination space again first.",
     "moveAssignments": "Move between members",
     "moveAssignmentsFrom": "Move from",
     "moveAssignmentsTo": "Move to",
@@ -634,3 +635,4 @@
     }
   }
 }
+
