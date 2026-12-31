@@ -10,6 +10,7 @@ import {
   QueryDocumentSnapshot,
   QuerySnapshot,
   query,
+  runTransaction,
   updateDoc,
   WithFieldValue,
   WriteBatch,
@@ -27,6 +28,7 @@ import { type ChangeActor, logItemAdded, logItemDeleted, logItemImage, logItemUp
 import { commitBulkWrites } from "./commitBulkWrites.ts";
 import { CopyItemsError, type CopyItemsResult, planItemCopy, resetMemberChecks } from "./copyItems.ts";
 import { firestore } from "./firebase.ts";
+import { incomingMoveSource, movedListData, PendingMoveError, pendingMoveDestination } from "./moveListChanges.ts";
 import { getPackItemChecked, normalizePackItem, withPackItemMembers } from "./packItemState.ts";
 import { sortEntities } from "./utils.ts";
 
@@ -103,7 +105,9 @@ function throwNamedEntityArrayError(type: string, packItems: PackItem[], packing
   ]);
 }
 
-async function deletePackItemsForList(spaceId: string, listId: string, batch: WriteBatch, onlyIfEmpty = false) {
+type DeleteSink = { delete: (ref: Parameters<WriteBatch["delete"]>[0]) => unknown };
+
+async function deletePackItemsForList(spaceId: string, listId: string, batch: DeleteSink, onlyIfEmpty = false) {
   const q = query(spaceColl(spaceId, PACK_ITEMS_KEY), where("packingList", "==", listId));
   const items = fromQueryResult<PackItem>(await getDocs(q));
   if (onlyIfEmpty && items.length) throw new Error("List is no longer empty");
@@ -112,7 +116,7 @@ async function deletePackItemsForList(spaceId: string, listId: string, batch: Wr
   }
 }
 
-async function deleteImagesForEntity(spaceId: string, id: string, types: string[], batch: WriteBatch) {
+async function deleteImagesForEntity(spaceId: string, id: string, types: string[], batch: DeleteSink) {
   const q = query(spaceColl(spaceId, IMAGES_KEY), where("typeId", "==", id));
   const images = fromQueryResult<{ id: string; type: string }>(await getDocs(q));
   const validTypes = new Set(types);
@@ -222,11 +226,30 @@ export function createWriteDb(spaceId: string, actor?: ChangeActor, canEdit = tr
       await logItemDeleted(spaceId, actor, before);
     },
     deletePackingList: async (id: string, onlyIfEmpty = false) => {
-      const batch = writeBatch(firestore);
-      await deletePackItemsForList(spaceId, id, batch, onlyIfEmpty);
-      await deleteImagesForEntity(spaceId, id, ["packingList", "packingLists"], batch);
-      db.deletePackingListBatch(id, batch);
-      await batch.commit();
+      const listSnap = await getDoc(spaceDoc(spaceId, PACKING_LISTS_KEY, id));
+      if (listSnap.exists() && (pendingMoveDestination(listSnap.data()) || incomingMoveSource(listSnap.data()))) {
+        // Deleting either end of an interrupted move would strand the
+        // other end's marker and block it from ever moving again.
+        throw new PendingMoveError("Finish the interrupted move of this list before deleting it");
+      }
+      // Collect child references first, then delete children and list in
+      // one transaction that checks the move markers: a move starting
+      // concurrently cannot slip its marker in between, and a refused
+      // deletion leaves the list's contents untouched.
+      const childRefs: Parameters<WriteBatch["delete"]>[0][] = [];
+      const collect: DeleteSink = { delete: (ref) => childRefs.push(ref) };
+      await deletePackItemsForList(spaceId, id, collect, onlyIfEmpty);
+      await deleteImagesForEntity(spaceId, id, ["packingList", "packingLists"], collect);
+      await runTransaction(firestore, async (transaction) => {
+        const ref = spaceDoc(spaceId, PACKING_LISTS_KEY, id);
+        const snap = await transaction.get(ref);
+        if (!snap.exists()) return;
+        if (pendingMoveDestination(snap.data()) || incomingMoveSource(snap.data())) {
+          throw new PendingMoveError("Finish the interrupted move of this list before deleting it");
+        }
+        for (const childRef of childRefs) transaction.delete(childRef);
+        transaction.delete(ref);
+      });
     },
     addMember: async (name: string, rank = 0): Promise<NamedEntity> => {
       await assertUniqueEntityName(spaceId, MEMBERS_KEY, name);
@@ -254,7 +277,12 @@ export function createWriteDb(spaceId: string, actor?: ChangeActor, canEdit = tr
       if (!Array.isArray(packingLists)) {
         await assertUniqueEntityName(spaceId, PACKING_LISTS_KEY, packingLists.name, packingLists.id);
       }
-      await updateNamedEntities(spaceId, PACKING_LISTS_KEY, packingLists);
+      // A stale snapshot must never write move bookkeeping back after a
+      // finished move cleared it; that would block the list forever.
+      const stripped = (Array.isArray(packingLists) ? packingLists : [packingLists]).map(
+        (list) => ({ id: list.id, ...movedListData(list as unknown as Record<string, unknown>) }) as NamedEntity
+      );
+      await updateNamedEntities(spaceId, PACKING_LISTS_KEY, Array.isArray(packingLists) ? stripped : stripped[0]);
     },
     addImage: async (type: string, typeId: string, url: string): Promise<void> => {
       await add(spaceId, IMAGES_KEY, { type, typeId, url });
@@ -393,7 +421,10 @@ export function createWriteDb(spaceId: string, actor?: ChangeActor, canEdit = tr
     },
     async updatePackingList(packingList: NamedEntity) {
       await assertUniqueEntityName(spaceId, PACKING_LISTS_KEY, packingList.name, packingList.id);
-      return update(spaceId, PACKING_LISTS_KEY, packingList.id, packingList);
+      return update(spaceId, PACKING_LISTS_KEY, packingList.id, {
+        id: packingList.id,
+        ...movedListData(packingList as unknown as Record<string, unknown>),
+      });
     },
     deletePackingListBatch(id: string, batch: WriteBatch) {
       batch.delete(spaceDoc(spaceId, PACKING_LISTS_KEY, id));
