@@ -62,6 +62,41 @@ describe("bulk edit input blocking", () => {
     expect(busyOperation.getSnapshot()).toEqual({ busy: false, showLoader: false });
   });
 
+  it("moves assignments between members through from/to/confirm steps", async () => {
+    const movePackItemMembers = vi.fn(async (_items, _from, _to, report) => report(1));
+    const members = [
+      { id: "member", name: "Member", rank: 2 },
+      { id: "target", name: "Target", rank: 1 },
+      { id: "idle", name: "Idle", rank: 0 },
+    ];
+    useBulkEdit([item], { movePackItemMembers } as unknown as WriteDb, members).open();
+    const tiles = vi.mocked(showActionSheet).mock.lastCall?.[1] ?? [];
+    expect(tiles).toHaveLength(4);
+    expect(tiles[2].disabled).toBe(false);
+    tiles[2].onPress?.();
+    const fromOptions = vi.mocked(showActionSheet).mock.lastCall?.[1] ?? [];
+    // Only members with assignments are offered as source, plus cancel.
+    expect(fromOptions).toHaveLength(2);
+    fromOptions[0].onPress?.();
+    const toOptions = vi.mocked(showActionSheet).mock.lastCall?.[1] ?? [];
+    // Every other member is a target, including one without assignments.
+    expect(toOptions.map((option) => option.text)).toEqual(["Target", "Idle", expect.any(String)]);
+    toOptions[1].onPress?.();
+    const confirmOptions = vi.mocked(showActionSheet).mock.lastCall?.[1] ?? [];
+    expect(confirmOptions[0].style).toBe("default");
+    confirmOptions[0].onPress?.();
+    await vi.waitFor(() => expect(movePackItemMembers).toHaveBeenCalledOnce());
+    expect(movePackItemMembers).toHaveBeenCalledWith([item], "member", "idle", expect.any(Function));
+  });
+
+  it("disables the move tile without assignments or with a single member", () => {
+    const members = [{ id: "member", name: "Member", rank: 1 }];
+    useBulkEdit([item], {} as WriteDb, members).open();
+    expect(vi.mocked(showActionSheet).mock.lastCall?.[1][2].disabled).toBe(true);
+    useBulkEdit([{ ...item, members: [] }], {} as WriteDb, [...members, { id: "x", name: "X", rank: 0 }]).open();
+    expect(vi.mocked(showActionSheet).mock.lastCall?.[1][2].disabled).toBe(true);
+  });
+
   it("blocks removal of 250 ticked items until the final deletion finishes", async () => {
     let finish = () => {};
     const pending = new Promise<void>((resolve) => {
