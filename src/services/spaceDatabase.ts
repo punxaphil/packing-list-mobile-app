@@ -18,7 +18,9 @@ import {
 import type { Space, SpaceRole } from "~/types/Space.ts";
 import type { SpaceInvite } from "~/types/SpaceInvite.ts";
 import type { UserProfile } from "~/types/UserProfile.ts";
+import { type BulkWrite, commitBulkWrites } from "./commitBulkWrites.ts";
 import { firestore, getUserId } from "./firebase.ts";
+import { categoryIdsForMove, orderMoveWriteGroups, planMovedChanges } from "./moveListChanges.ts";
 import { isReadonlyEmail, isReadonlyInSpace, type ReadonlyListOp, readonlyToggleOps } from "./spaceRole.ts";
 
 const SPACES = "spaces";
@@ -188,14 +190,20 @@ export async function moveListToSpace(sourceSpaceId: string, targetSpaceId: stri
   const targetListDoc = doc(firestore, SPACES, targetSpaceId, "packingLists", listId);
   const targetListSnap = await getDoc(targetListDoc);
 
-  const itemsSnap = await getDocs(
-    query(collection(firestore, SPACES, sourceSpaceId, "packItems"), where("packingList", "==", listId))
-  );
+  const [itemsSnap, changesSnap] = await Promise.all([
+    getDocs(query(collection(firestore, SPACES, sourceSpaceId, "packItems"), where("packingList", "==", listId))),
+    // The change log (Liständringar) belongs to the list and moves with it;
+    // leaving it behind made the moved list look like it had no history.
+    getDocs(query(collection(firestore, SPACES, sourceSpaceId, "changes"), where("packingList", "==", listId))),
+  ]);
   const items: { id: string; category?: string; members?: { id: string }[] }[] = itemsSnap.docs.map((itemDoc) => ({
     ...(itemDoc.data() as { category?: string; members?: { id: string }[] }),
     id: itemDoc.id,
   }));
-  const categoryIds = [...new Set(items.map((item) => (item.category as string) ?? "").filter(Boolean))];
+  const changes = changesSnap.docs.map((changeDoc) => ({ id: changeDoc.id, data: changeDoc.data() }));
+  // Categories referenced only by log entries are mapped too, so no entry
+  // ends up pointing at a category missing in the target space.
+  const categoryIds = categoryIdsForMove(items, changes);
   const memberIds = [
     ...new Set(
       items.flatMap((item) => ((item.members as { id: string }[] | undefined) ?? []).map((member) => member.id))
@@ -254,9 +262,11 @@ export async function moveListToSpace(sourceSpaceId: string, targetSpaceId: stri
     : targetListDoc;
   const targetListId = targetListRef.id;
 
-  const batch = writeBatch(firestore);
-  batch.set(targetListRef, listData);
-
+  // One write group per document pair, chunked by commitBulkWrites into
+  // batches of at most 500 writes: a big list with a long change log would
+  // otherwise blow Firestore's batch limit and fail the whole move. See
+  // orderMoveWriteGroups for the ordering/failure semantics.
+  const imageWrites: BulkWrite[][] = [];
   for (const image of sourceImages) {
     const mappedTypeId =
       image.type === "categories"
@@ -268,15 +278,12 @@ export async function moveListToSpace(sourceSpaceId: string, targetSpaceId: stri
     const key = `${image.type}:${mappedTypeId}`;
     if (targetImageKeys.has(key)) continue;
     const targetImageRef = doc(collection(firestore, SPACES, targetSpaceId, "images"));
-    batch.set(targetImageRef, {
-      type: image.type,
-      typeId: mappedTypeId,
-      url: image.url,
-    });
+    const imageData = { type: image.type, typeId: mappedTypeId, url: image.url };
+    imageWrites.push([{ apply: (batch) => batch.set(targetImageRef, imageData) }]);
     targetImageKeys.add(key);
   }
 
-  for (const itemDoc of itemsSnap.docs) {
+  const itemWrites: BulkWrite[][] = itemsSnap.docs.map((itemDoc) => {
     const itemData = itemDoc.data();
     const mappedCategory = (itemData.category as string) ? (categoryIdMap.get(itemData.category as string) ?? "") : "";
     const mappedMembers = ((itemData.members as { id: string; checked: boolean }[] | undefined) ?? [])
@@ -287,16 +294,40 @@ export async function moveListToSpace(sourceSpaceId: string, targetSpaceId: stri
       .filter((member): member is { id: string; checked: boolean } => member !== null);
     const sourceItemRef = doc(firestore, SPACES, sourceSpaceId, "packItems", itemDoc.id);
     const targetItemRef = doc(firestore, SPACES, targetSpaceId, "packItems", itemDoc.id);
-    batch.set(targetItemRef, {
+    const targetItemData = {
       ...itemData,
       category: mappedCategory,
       members: mappedMembers,
       packingList: targetListId,
-    });
-    batch.delete(sourceItemRef);
-  }
-  batch.delete(doc(firestore, SPACES, sourceSpaceId, "packingLists", listId));
-  await batch.commit();
+    };
+    return [
+      { apply: (batch) => batch.set(targetItemRef, targetItemData) },
+      { apply: (batch) => batch.delete(sourceItemRef) },
+    ];
+  });
+
+  // The log moves, it is not copied: entries are deleted from the source so
+  // they cannot resurface there or duplicate when the list moves back.
+  const changeWrites: BulkWrite[][] = planMovedChanges(changes, targetListId, categoryIdMap).map((change) => {
+    const sourceChangeRef = doc(firestore, SPACES, sourceSpaceId, "changes", change.id);
+    const targetChangeRef = doc(firestore, SPACES, targetSpaceId, "changes", change.id);
+    return [
+      { apply: (batch) => batch.set(targetChangeRef, change.data) },
+      { apply: (batch) => batch.delete(sourceChangeRef) },
+    ];
+  });
+
+  const groups = orderMoveWriteGroups({
+    targetList: [{ apply: (batch) => batch.set(targetListRef, listData) }],
+    images: imageWrites,
+    items: itemWrites,
+    changes: changeWrites,
+    sourceList: [{ apply: (batch) => batch.delete(doc(firestore, SPACES, sourceSpaceId, "packingLists", listId)) }],
+  });
+  await commitBulkWrites(
+    groups.map((writes) => ({ writes, completed: 1 })),
+    () => undefined
+  );
 }
 
 export async function ensureUserMemberId(spaceId: string, userId: string, normalizedEmail: string) {
