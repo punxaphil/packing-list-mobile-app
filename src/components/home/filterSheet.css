@@ -15,21 +15,46 @@
   font-weight: 600;
   cursor: pointer;
 }
+/* Taller than the standard dialog so Status, the tabs and Klar stay visible
+   with a usable list area even in landscape; the list below shrinks instead
+   of the sheet scrolling. The max-height leaves room for the title, count
+   row, padding and the Klar action around .filter-content. */
+.web-dialog.filter-dialog,
+.web-dialog.filter-dialog .web-dialog-content {
+  max-height: 92dvh;
+}
 .filter-content {
   display: flex;
+  flex: 1;
+  min-height: 0;
+  max-height: calc(92dvh - 176px);
   flex-direction: column;
   gap: var(--dialog-md);
 }
+@media (max-height: 500px) {
+  .filter-content {
+    gap: var(--dialog-sm);
+  }
+}
+@media (max-width: 360px) {
+  .filter-content .segmented-control-option {
+    padding-inline: var(--dialog-xs);
+    font-size: 13px;
+    white-space: nowrap;
+  }
+}
 .filter-section {
+  display: flex;
+  flex: 1;
   min-height: 0;
+  flex-direction: column;
 }
-.filter-section-title {
-  margin: 0 0 var(--dialog-xs);
-  font-size: 14px;
-  font-weight: 600;
-}
+/* The one scrolling area in the sheet: a fixed basis keeps the sheet the
+   same height on both tabs, and it shrinks (never the Status/tabs/Klar
+   chrome) when the dialog hits its max height, e.g. in landscape. */
 .filter-section-list {
-  max-height: 400px;
+  flex: 0 1 360px;
+  min-height: 0;
   overflow-y: auto;
   padding-bottom: var(--dialog-sm);
 }

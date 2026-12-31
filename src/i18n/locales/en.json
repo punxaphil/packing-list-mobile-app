@@ -306,6 +306,7 @@
     "categories": "Categories",
     "noCategories": "No categories in list",
     "members": "Members",
+    "tabLabel": "Filter by",
     "noMembers": "No members in list"
   },
   "status": {

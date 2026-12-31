@@ -306,6 +306,7 @@
     "categories": "Kategorier",
     "noCategories": "Inga kategorier i listan",
     "members": "Medlemmar",
+    "tabLabel": "Filtrera på",
     "noMembers": "Inga medlemmar i listan"
   },
   "status": {
