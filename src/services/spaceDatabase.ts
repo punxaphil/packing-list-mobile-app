@@ -378,6 +378,11 @@ export async function moveListToSpace(sourceSpaceId: string, targetSpaceId: stri
       throw new PendingMoveError("Finish the interrupted move into this list before moving it on");
     }
     const targetSnap = await transaction.get(targetListRef);
+    if (targetSnap.exists() && !resumedListId) {
+      // Occupied after the collision check: abort rather than overwrite
+      // an unrelated list; retrying the move mints a fresh destination id.
+      throw new Error("Destination list id is already in use; retry the move");
+    }
     if (targetSnap.exists() && resumedListId) {
       // Resume refreshes only the marker; destination metadata edited
       // since the interruption is kept.
