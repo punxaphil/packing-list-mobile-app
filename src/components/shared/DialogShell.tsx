@@ -10,12 +10,15 @@ type DialogShellProps = PropsWithChildren<{
   onClose: () => void;
   actions?: React.ReactNode;
   onShow?: () => void;
+  className?: string;
 }>;
 
 const theme = {
   "--dialog-surface": homeColors.surface,
   "--dialog-text": homeColors.text,
+  "--dialog-muted": homeColors.muted,
   "--dialog-primary": homeColors.primaryStrong,
+  "--dialog-primary-soft": homeColors.primary,
   "--dialog-border": homeColors.border,
   "--dialog-danger": homeColors.danger,
   "--dialog-overlay": homeColors.overlayMuted,
@@ -26,7 +29,7 @@ const theme = {
   "--dialog-lg": `${homeSpacing.lg}px`,
 } as CSSProperties;
 
-export const DialogShell = ({ visible, title, onClose, children, actions, onShow }: DialogShellProps) => {
+export const DialogShell = ({ visible, title, onClose, children, actions, onShow, className }: DialogShellProps) => {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const titleId = useId();
 
@@ -42,7 +45,7 @@ export const DialogShell = ({ visible, title, onClose, children, actions, onShow
   return (
     <dialog
       ref={dialogRef}
-      className="web-dialog"
+      className={className ? `web-dialog ${className}` : "web-dialog"}
       style={theme}
       aria-labelledby={titleId}
       onCancel={(event) => {

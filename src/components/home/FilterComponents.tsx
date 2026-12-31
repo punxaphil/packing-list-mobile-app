@@ -51,9 +51,9 @@ export const MemberSection = ({ members, selectedMembers, onToggle }: MemberSect
   );
 };
 
+// The tab above names the section, so the title is only an aria-label here.
 const EntitySection = ({ title, emptyText, entities, selectedIds, onToggle }: EntitySectionProps) => (
-  <section className="filter-section">
-    <h3 className="filter-section-title">{title}</h3>
+  <section className="filter-section" aria-label={title}>
     <div className="filter-section-list">
       {entities.map((entity) => (
         <FilterRow
