@@ -7,6 +7,7 @@ import {
   categoryIdsForMove,
   movedListData,
   orderMoveWriteGroups,
+  pendingMoveDestination,
   planMovedChanges,
   resumeTargetListId,
 } from "./moveListChanges.ts";
@@ -102,9 +103,15 @@ describe("resuming an interrupted move", () => {
     expect(resumeTargetListId(listData, "target")).toBe("list-copy");
   });
 
-  it("ignores a recorded destination for a different space or malformed data", () => {
-    expect(resumeTargetListId({ pendingMove: { spaceId: "other", listId: "x" } }, "target")).toBeUndefined();
-    expect(resumeTargetListId({ pendingMove: { spaceId: "target" } }, "target")).toBeUndefined();
+  it("reports a recorded destination for a different space so the move there can be rejected", () => {
+    const listData = { pendingMove: { spaceId: "other", listId: "x" } };
+    expect(pendingMoveDestination(listData)).toEqual({ spaceId: "other", listId: "x" });
+    expect(resumeTargetListId(listData, "target")).toBeUndefined();
+  });
+
+  it("ignores malformed recorded destinations", () => {
+    expect(pendingMoveDestination({ pendingMove: { spaceId: "target" } })).toBeUndefined();
+    expect(pendingMoveDestination({ name: "Hemsedal" })).toBeUndefined();
     expect(resumeTargetListId({ name: "Hemsedal" }, "target")).toBeUndefined();
   });
 

@@ -24,6 +24,7 @@ import {
   categoryIdsForMove,
   movedListData,
   orderMoveWriteGroups,
+  pendingMoveDestination,
   planMovedChanges,
   resumeTargetListId,
 } from "./moveListChanges.ts";
@@ -193,6 +194,13 @@ export async function moveListToSpace(sourceSpaceId: string, targetSpaceId: stri
   const listSnap = await getDoc(doc(firestore, SPACES, sourceSpaceId, "packingLists", listId));
   if (!listSnap.exists()) return;
   const listData = listSnap.data();
+  const pendingMove = pendingMoveDestination(listData);
+  if (pendingMove && pendingMove.spaceId !== targetSpaceId) {
+    // Part of the list may already be in the recorded destination;
+    // moving the remainder elsewhere would split items and log across
+    // two spaces. Finish that move first, then move on from there.
+    throw new Error("Finish the interrupted move to its original destination before moving this list elsewhere");
+  }
   const targetListDoc = doc(firestore, SPACES, targetSpaceId, "packingLists", listId);
   const targetListSnap = await getDoc(targetListDoc);
 

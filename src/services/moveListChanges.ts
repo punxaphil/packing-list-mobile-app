@@ -69,10 +69,18 @@ export function planMovedChanges(
  * (the half-moved target list already exists, so the collision check
  * alone would split the remainder into a second, separate list).
  */
-export function resumeTargetListId(listData: Record<string, unknown>, targetSpaceId: string): string | undefined {
+export function pendingMoveDestination(
+  listData: Record<string, unknown>
+): { spaceId: string; listId: string } | undefined {
   const pending = listData.pendingMove as { spaceId?: unknown; listId?: unknown } | undefined;
-  if (!pending || pending.spaceId !== targetSpaceId) return undefined;
-  return asId(pending.listId);
+  const spaceId = asId(pending?.spaceId);
+  const listId = asId(pending?.listId);
+  return spaceId && listId ? { spaceId, listId } : undefined;
+}
+
+export function resumeTargetListId(listData: Record<string, unknown>, targetSpaceId: string): string | undefined {
+  const pending = pendingMoveDestination(listData);
+  return pending?.spaceId === targetSpaceId ? pending.listId : undefined;
 }
 
 /** The list document as written to the target space, without move bookkeeping. */
