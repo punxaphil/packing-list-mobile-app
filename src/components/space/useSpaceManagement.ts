@@ -1,8 +1,10 @@
+import i18next from "i18next";
 import { useCallback } from "react";
 import { useInvites } from "~/providers/InviteContext.ts";
 import { useSpace } from "~/providers/SpaceContext.ts";
 import { runBusyOperation } from "~/services/busyOperation.ts";
 import { getUserId } from "~/services/firebase.ts";
+import { PendingMoveError } from "~/services/moveListChanges.ts";
 import {
   deleteSpace,
   findUserIdByEmail,
@@ -110,7 +112,14 @@ export function useSpaceManagement(onBack: () => void) {
         async () => {
           const userId = getUserId();
           suppressRemovalAlert.current = true;
-          await deleteSpace(spaceId);
+          try {
+            await deleteSpace(spaceId);
+          } catch (error) {
+            suppressRemovalAlert.current = false;
+            if (!(error instanceof PendingMoveError)) throw error;
+            showActionSheet(i18next.t("home.pendingMoveBlocked"), [{ text: SPACE_MGMT_COPY.cancel, style: "cancel" }]);
+            return;
+          }
           await removeSpaceFromProfile(userId, spaceId);
           switchToFallbackSpace();
           onBack();

@@ -38,6 +38,12 @@ export const DialogShell = ({ visible, title, onClose, children, actions, onShow
     if (!dialog) return;
     if (visible && !dialog.open) {
       dialog.showModal();
+      // showModal autofocuses the first focusable control, and script focus
+      // counts as :focus-visible, so touch users got a focus frame around
+      // e.g. the first member row on open. Focus the dialog itself instead;
+      // keyboard users tab to the first control and get the ring then.
+      // onShow can still move focus (text fields that want the keyboard).
+      dialog.focus();
       onShow?.();
     } else if (!visible && dialog.open) dialog.close();
   }, [visible, onShow]);
@@ -47,6 +53,7 @@ export const DialogShell = ({ visible, title, onClose, children, actions, onShow
       ref={dialogRef}
       className={className ? `web-dialog ${className}` : "web-dialog"}
       style={theme}
+      tabIndex={-1}
       aria-labelledby={titleId}
       onCancel={(event) => {
         event.preventDefault();

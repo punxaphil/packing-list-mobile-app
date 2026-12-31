@@ -5,7 +5,12 @@
 }
 .assign-members-list {
   max-height: min(300px, 42dvh);
+  /* Inline padding (offset by the negative margin, so rows stay aligned
+     with the subtitle) gives the keyboard focus frame room inside the
+     scroll area instead of flush against the checkbox / clipped. */
+  margin-inline: calc(-1 * var(--assign-gap));
   margin-bottom: var(--assign-space);
+  padding-inline: var(--assign-gap);
   overflow-y: auto;
 }
 .assign-members-row {
@@ -13,16 +18,25 @@
   min-height: 40px;
   align-items: center;
   gap: var(--assign-gap);
-  padding: var(--assign-gap) 0;
+  margin-inline: calc(-1 * var(--assign-gap));
+  padding: var(--assign-gap);
   border-bottom: 1px solid var(--assign-border);
   cursor: pointer;
 }
 .assign-members-row:last-child {
   border-bottom: 0;
 }
-.assign-members-row:focus-within {
-  outline: 2px solid var(--assign-text);
+/* Keyboard focus only: :focus-within also matches after a tap or click,
+   which left a thick black frame stuck around the tapped row. */
+.assign-members-row:has(.app-checkbox:focus-visible) {
+  border-radius: 8px;
+  outline: 2px solid var(--assign-primary);
   outline-offset: -2px;
+}
+/* The row frame is the focus indicator here; the checkbox's own outline
+   would double it and clip against the row edge. */
+.assign-members-row .app-checkbox:focus-visible {
+  outline: none;
 }
 .assign-members-name {
   flex: 1;

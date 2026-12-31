@@ -5,6 +5,9 @@ export const homeColors = {
   surface: "#ffffff",
   primary: "#DBEAFE",
   primaryStrong: "#54a2fb",
+  // Darker blue for keyboard focus indicators: primaryStrong is only
+  // 2.65:1 against white, below WCAG 1.4.11's 3:1 for focus indicators.
+  primaryFocus: "#1d6fe0",
   primaryLight: "#EFF6FF",
   primaryForeground: "#374151",
   text: "#111827",

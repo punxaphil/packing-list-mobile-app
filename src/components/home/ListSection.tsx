@@ -1,8 +1,10 @@
+import i18next from "i18next";
 import { useCallback, useMemo, useState } from "react";
 import { useImages } from "~/hooks/useImages.ts";
 import { useSpace } from "~/providers/SpaceContext.ts";
 import { useTemplate } from "~/providers/TemplateContext.ts";
 import { runBusyOperation } from "~/services/busyOperation.ts";
+import { PendingMoveError } from "~/services/moveListChanges.ts";
 import { moveListToSpace } from "~/services/spaceDatabase.ts";
 import { isReadonlyInSpace } from "~/services/spaceRole.ts";
 import type { Image } from "~/types/Image.ts";
@@ -27,6 +29,7 @@ import { PanelShell } from "./PanelShell.tsx";
 import { showActionSheet } from "./showActionSheet.ts";
 import { HOME_COPY } from "./styles.ts";
 import { TextPromptDialog } from "./TextPromptDialog.tsx";
+import { useToast } from "./Toast.tsx";
 import { homeColors, homeSpacing } from "./theme.ts";
 import { PackingListSummary, SelectionState } from "./types.ts";
 import { DragOffset } from "./useDraggableRow.tsx";
@@ -51,17 +54,23 @@ export const ListSection = (props: ListSectionProps) => {
   };
   const imgActions = useEntityImageActions("packingLists", imageDb, canEdit);
   const listImages = useMemo(() => images.filter((img) => img.type === "packingLists"), [images]);
+  const { show: showToast } = useToast();
   const handleMoveToSpace = useCallback(
     (listId: string, targetSpaceId: string) =>
       runBusyOperation(
         async () => {
-          await moveListToSpace(spaceId, targetSpaceId, listId);
+          try {
+            await moveListToSpace(spaceId, targetSpaceId, listId);
+          } catch (error) {
+            if (!(error instanceof PendingMoveError)) throw error;
+            showToast(i18next.t("home.pendingMoveBlocked"), 5000);
+          }
         },
         { message: "movingList" }
       ),
-    [spaceId]
+    [spaceId, showToast]
   );
-  const actions = useListActions(props.lists, props.selection, templateList, listImages, props.onListSelect);
+  const actions = useListActions(props.lists, props.selection, templateList, listImages, showToast, props.onListSelect);
   const bulkEdit = useEmptyEntityBulkEdit({
     entities: props.lists,
     isEligible: (list) => list.itemCount === 0,
