@@ -22,6 +22,7 @@ import { type BulkWrite, commitBulkWrites } from "./commitBulkWrites.ts";
 import { firestore, getUserId } from "./firebase.ts";
 import {
   categoryIdsForMove,
+  incomingMoveSource,
   movedListData,
   orderMoveWriteGroups,
   pendingMoveDestination,
@@ -201,6 +202,11 @@ export async function moveListToSpace(sourceSpaceId: string, targetSpaceId: stri
     // two spaces. Finish that move first, then move on from there.
     throw new Error("Finish the interrupted move to its original destination before moving this list elsewhere");
   }
+  if (incomingMoveSource(listData)) {
+    // This list is the half-populated destination of an interrupted move;
+    // moving it on now would split it from the remainder still to arrive.
+    throw new Error("Finish the interrupted move into this list before moving it on");
+  }
   const targetListDoc = doc(firestore, SPACES, targetSpaceId, "packingLists", listId);
   const targetListSnap = await getDoc(targetListDoc);
 
@@ -281,15 +287,7 @@ export async function moveListToSpace(sourceSpaceId: string, targetSpaceId: stri
       ? doc(collection(firestore, SPACES, targetSpaceId, "packingLists"))
       : targetListDoc;
   const targetListId = targetListRef.id;
-  if (!resumedListId) {
-    // Record the destination before the first batch commits, so a failed
-    // multi-batch move can be retried into the same target list. The field
-    // disappears with the source list on success and is stripped from the
-    // copy written to the target.
-    await updateDoc(doc(firestore, SPACES, sourceSpaceId, "packingLists", listId), {
-      pendingMove: { spaceId: targetSpaceId, listId: targetListId },
-    });
-  }
+  const sourceListRef = doc(firestore, SPACES, sourceSpaceId, "packingLists", listId);
 
   // One write group per document pair, chunked by commitBulkWrites into
   // batches of at most 500 writes: a big list with a long change log would
@@ -346,17 +344,48 @@ export async function moveListToSpace(sourceSpaceId: string, targetSpaceId: stri
     ];
   });
 
+  // Destination list and both move markers commit together: if this
+  // batch fails nothing was recorded, so the list is not trapped by a
+  // pending move that never started.
+  const targetListWrites: BulkWrite[] = [
+    {
+      apply: (batch) =>
+        batch.set(targetListRef, {
+          ...movedListData(listData),
+          pendingMoveFrom: { spaceId: sourceSpaceId, listId },
+        }),
+    },
+    ...(resumedListId
+      ? []
+      : [
+          {
+            apply: (batch: Parameters<BulkWrite["apply"]>[0]) =>
+              batch.update(sourceListRef, { pendingMove: { spaceId: targetSpaceId, listId: targetListId } }),
+          },
+        ]),
+  ];
   const groups = orderMoveWriteGroups({
-    targetList: [{ apply: (batch) => batch.set(targetListRef, movedListData(listData)) }],
+    targetList: targetListWrites,
     images: imageWrites,
     items: itemWrites,
     changes: changeWrites,
-    sourceList: [{ apply: (batch) => batch.delete(doc(firestore, SPACES, sourceSpaceId, "packingLists", listId)) }],
+    // Source list deletion and clearing the destination marker are atomic:
+    // the destination becomes movable exactly when the move is complete.
+    sourceList: [
+      { apply: (batch) => batch.delete(sourceListRef) },
+      { apply: (batch) => batch.update(targetListRef, { pendingMoveFrom: deleteField() }) },
+    ],
   });
-  await commitBulkWrites(
-    groups.map((writes) => ({ writes, completed: 1 })),
-    () => undefined
-  );
+  // Three phases, so the marker writes never share a batch with the
+  // source-list deletion or the destination creation they bookend.
+  const commitGroups = (phase: BulkWrite[][]) =>
+    commitBulkWrites(
+      phase.map((writes) => ({ writes, completed: 1 })),
+      () => undefined
+    );
+  await commitGroups([groups[0]]);
+  await commitGroups(groups.slice(1, -1));
+  await commitGroups([groups[groups.length - 1]]);
 }
 
 export async function ensureUserMemberId(spaceId: string, userId: string, normalizedEmail: string) {

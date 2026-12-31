@@ -5,6 +5,7 @@ import { type BulkWrite, commitBulkWrites } from "./commitBulkWrites.ts";
 import { firestore } from "./firebase.ts";
 import {
   categoryIdsForMove,
+  incomingMoveSource,
   movedListData,
   orderMoveWriteGroups,
   pendingMoveDestination,
@@ -116,8 +117,21 @@ describe("resuming an interrupted move", () => {
   });
 
   it("strips the move bookkeeping from the list written to the target", () => {
-    const listData = { name: "Hemsedal", pendingMove: { spaceId: "target", listId: "list-copy" } };
+    const listData = {
+      name: "Hemsedal",
+      pendingMove: { spaceId: "target", listId: "list-copy" },
+      pendingMoveFrom: { spaceId: "source", listId: "list" },
+    };
     expect(movedListData(listData)).toEqual({ name: "Hemsedal" });
+  });
+
+  it("reports an unfinished incoming move so the destination cannot move on", () => {
+    expect(incomingMoveSource({ pendingMoveFrom: { spaceId: "source", listId: "list" } })).toEqual({
+      spaceId: "source",
+      listId: "list",
+    });
+    expect(incomingMoveSource({ name: "Hemsedal" })).toBeUndefined();
+    expect(incomingMoveSource({ pendingMoveFrom: { spaceId: "source" } })).toBeUndefined();
   });
 });
 

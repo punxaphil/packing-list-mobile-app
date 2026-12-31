@@ -64,7 +64,8 @@ export function planMovedChanges(
 
 /**
  * A move spanning several batches records its destination on the source
- * list before the first batch commits. If a later batch fails, retrying
+ * list in the same batch that creates the destination list. If a later
+ * batch fails, retrying
  * the move reuses that destination list id instead of minting a new one
  * (the half-moved target list already exists, so the collision check
  * alone would split the remainder into a second, separate list).
@@ -83,9 +84,22 @@ export function resumeTargetListId(listData: Record<string, unknown>, targetSpac
   return pending?.spaceId === targetSpaceId ? pending.listId : undefined;
 }
 
+/**
+ * The destination list carries the mirror marker while a move into it is
+ * unfinished, so the half-populated list cannot itself be moved on to a
+ * third space before the remainder arrives. Cleared in the same batch
+ * that deletes the source list.
+ */
+export function incomingMoveSource(listData: Record<string, unknown>): { spaceId: string; listId: string } | undefined {
+  const pending = listData.pendingMoveFrom as { spaceId?: unknown; listId?: unknown } | undefined;
+  const spaceId = asId(pending?.spaceId);
+  const listId = asId(pending?.listId);
+  return spaceId && listId ? { spaceId, listId } : undefined;
+}
+
 /** The list document as written to the target space, without move bookkeeping. */
 export function movedListData(listData: Record<string, unknown>): Record<string, unknown> {
-  const { pendingMove: _pendingMove, ...rest } = listData;
+  const { pendingMove: _pendingMove, pendingMoveFrom: _pendingMoveFrom, ...rest } = listData;
   return rest;
 }
 
