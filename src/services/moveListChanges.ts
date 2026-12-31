@@ -4,6 +4,14 @@
  * can be unit-tested (same pattern as copyItems.ts).
  */
 
+/** An operation was refused because the list is mid-move; the UI explains how to resume. */
+export class PendingMoveError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "PendingMoveError";
+  }
+}
+
 type MoveChangeDoc = { id: string; data: Record<string, unknown> };
 type PlannedChange = { id: string; data: Record<string, unknown> };
 

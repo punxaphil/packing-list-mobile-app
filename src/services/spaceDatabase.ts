@@ -25,6 +25,7 @@ import {
   incomingMoveSource,
   movedListData,
   orderMoveWriteGroups,
+  PendingMoveError,
   pendingMoveDestination,
   planMovedChanges,
   resumeTargetListId,
@@ -200,12 +201,14 @@ export async function moveListToSpace(sourceSpaceId: string, targetSpaceId: stri
     // Part of the list may already be in the recorded destination;
     // moving the remainder elsewhere would split items and log across
     // two spaces. Finish that move first, then move on from there.
-    throw new Error("Finish the interrupted move to its original destination before moving this list elsewhere");
+    throw new PendingMoveError(
+      "Finish the interrupted move to its original destination before moving this list elsewhere"
+    );
   }
   if (incomingMoveSource(listData)) {
     // This list is the half-populated destination of an interrupted move;
     // moving it on now would split it from the remainder still to arrive.
-    throw new Error("Finish the interrupted move into this list before moving it on");
+    throw new PendingMoveError("Finish the interrupted move into this list before moving it on");
   }
   const targetListDoc = doc(firestore, SPACES, targetSpaceId, "packingLists", listId);
   const targetListSnap = await getDoc(targetListDoc);

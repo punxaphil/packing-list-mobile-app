@@ -73,6 +73,7 @@
     "removeMembersConfirm_one": "Remove member assignments from {count} item in this list? Members will not be deleted.",
     "removeMembersConfirm_other": "Remove member assignments from {count} items in this list? Members will not be deleted.",
     "bulkEditError": "Could not update all items. Please try again.",
+    "pendingMoveBlocked": "This list is part of an interrupted move. Move it to the same space again to finish the move first.",
     "dragSingleColumnOnly": "Dragging is only supported in single-column view. Either force single-column in your profile, use portrait mode or smaller screen.",
     "newItem": "New item",
     "listNoItems": "No items",

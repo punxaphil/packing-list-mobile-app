@@ -1,7 +1,9 @@
+import i18next from "i18next";
 import { useCallback } from "react";
 import { useSpace } from "~/providers/SpaceContext.ts";
 import { runBusyOperation } from "~/services/busyOperation.ts";
 import type { WriteDb } from "~/services/database.ts";
+import { PendingMoveError } from "~/services/moveListChanges.ts";
 import type { Image } from "~/types/Image.ts";
 import { NamedEntity } from "~/types/NamedEntity.ts";
 import { animateLayout } from "./layoutAnimation.ts";
@@ -29,13 +31,14 @@ export const useListActions = (
   selection: SelectionState,
   templateList: NamedEntity | null,
   images: Image[],
+  showToast: (message: string, displayDuration?: number) => void,
   onListSelect?: (id: string) => void
 ): ListActions => {
   const { writeDb } = useSpace();
   return {
     onAdd: useAddList(lists, selection, templateList, writeDb, onListSelect),
     onCopy: useCopyList(lists, selection, images, writeDb, onListSelect),
-    onDelete: useDeleteList(selection, writeDb),
+    onDelete: useDeleteList(selection, writeDb, showToast),
     onRename: useRenameList(writeDb),
     onSetTemplate: useSetTemplate(templateList, writeDb),
     onunsetTemplate: useunsetTemplate(writeDb),
@@ -75,19 +78,29 @@ const useAddList = (
     [lists, selection, templateList, writeDb, onListSelect]
   );
 
-const useDeleteList = (selection: SelectionState, writeDb: WriteDb) =>
+const useDeleteList = (
+  selection: SelectionState,
+  writeDb: WriteDb,
+  showToast: (message: string, displayDuration?: number) => void
+) =>
   useCallback(
     (list: PackingListSummary, onlyIfEmpty = false) =>
       runBusyOperation(
         async () => {
           const wasSelected = selection.selectedId === list.id;
           animateLayout();
-          await writeDb.deletePackingList(list.id, onlyIfEmpty);
+          try {
+            await writeDb.deletePackingList(list.id, onlyIfEmpty);
+          } catch (error) {
+            if (!(error instanceof PendingMoveError)) throw error;
+            showToast(i18next.t("home.pendingMoveBlocked"), 5000);
+            return;
+          }
           if (wasSelected) selection.clear();
         },
         { message: "deletingList" }
       ),
-    [selection, writeDb]
+    [selection, writeDb, showToast]
   );
 
 const useCopyList = (

@@ -27,7 +27,7 @@ import { type ChangeActor, logItemAdded, logItemDeleted, logItemImage, logItemUp
 import { commitBulkWrites } from "./commitBulkWrites.ts";
 import { CopyItemsError, type CopyItemsResult, planItemCopy, resetMemberChecks } from "./copyItems.ts";
 import { firestore } from "./firebase.ts";
-import { incomingMoveSource, pendingMoveDestination } from "./moveListChanges.ts";
+import { incomingMoveSource, movedListData, PendingMoveError, pendingMoveDestination } from "./moveListChanges.ts";
 import { getPackItemChecked, normalizePackItem, withPackItemMembers } from "./packItemState.ts";
 import { sortEntities } from "./utils.ts";
 
@@ -227,7 +227,7 @@ export function createWriteDb(spaceId: string, actor?: ChangeActor, canEdit = tr
       if (listSnap.exists() && (pendingMoveDestination(listSnap.data()) || incomingMoveSource(listSnap.data()))) {
         // Deleting either end of an interrupted move would strand the
         // other end's marker and block it from ever moving again.
-        throw new Error("Finish the interrupted move of this list before deleting it");
+        throw new PendingMoveError("Finish the interrupted move of this list before deleting it");
       }
       const batch = writeBatch(firestore);
       await deletePackItemsForList(spaceId, id, batch, onlyIfEmpty);
@@ -261,7 +261,12 @@ export function createWriteDb(spaceId: string, actor?: ChangeActor, canEdit = tr
       if (!Array.isArray(packingLists)) {
         await assertUniqueEntityName(spaceId, PACKING_LISTS_KEY, packingLists.name, packingLists.id);
       }
-      await updateNamedEntities(spaceId, PACKING_LISTS_KEY, packingLists);
+      // A stale snapshot must never write move bookkeeping back after a
+      // finished move cleared it; that would block the list forever.
+      const stripped = (Array.isArray(packingLists) ? packingLists : [packingLists]).map(
+        (list) => ({ id: list.id, ...movedListData(list as unknown as Record<string, unknown>) }) as NamedEntity
+      );
+      await updateNamedEntities(spaceId, PACKING_LISTS_KEY, Array.isArray(packingLists) ? stripped : stripped[0]);
     },
     addImage: async (type: string, typeId: string, url: string): Promise<void> => {
       await add(spaceId, IMAGES_KEY, { type, typeId, url });
@@ -400,7 +405,10 @@ export function createWriteDb(spaceId: string, actor?: ChangeActor, canEdit = tr
     },
     async updatePackingList(packingList: NamedEntity) {
       await assertUniqueEntityName(spaceId, PACKING_LISTS_KEY, packingList.name, packingList.id);
-      return update(spaceId, PACKING_LISTS_KEY, packingList.id, packingList);
+      return update(spaceId, PACKING_LISTS_KEY, packingList.id, {
+        id: packingList.id,
+        ...movedListData(packingList as unknown as Record<string, unknown>),
+      });
     },
     deletePackingListBatch(id: string, batch: WriteBatch) {
       batch.delete(spaceDoc(spaceId, PACKING_LISTS_KEY, id));
