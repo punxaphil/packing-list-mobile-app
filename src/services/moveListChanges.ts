@@ -63,6 +63,25 @@ export function planMovedChanges(
 }
 
 /**
+ * A move spanning several batches records its destination on the source
+ * list before the first batch commits. If a later batch fails, retrying
+ * the move reuses that destination list id instead of minting a new one
+ * (the half-moved target list already exists, so the collision check
+ * alone would split the remainder into a second, separate list).
+ */
+export function resumeTargetListId(listData: Record<string, unknown>, targetSpaceId: string): string | undefined {
+  const pending = listData.pendingMove as { spaceId?: unknown; listId?: unknown } | undefined;
+  if (!pending || pending.spaceId !== targetSpaceId) return undefined;
+  return asId(pending.listId);
+}
+
+/** The list document as written to the target space, without move bookkeeping. */
+export function movedListData(listData: Record<string, unknown>): Record<string, unknown> {
+  const { pendingMove: _pendingMove, ...rest } = listData;
+  return rest;
+}
+
+/**
  * Write order for the move, as groups that commitBulkWrites chunks into
  * batches of at most 500 writes without splitting a group. Each item and
  * each change entry is one group of [set in target, delete in source], so

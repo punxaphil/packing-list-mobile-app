@@ -3,7 +3,13 @@ import { describe, expect, it, vi } from "vitest";
 import { mocks } from "./bulkPackItemsTestSetup.ts";
 import { type BulkWrite, commitBulkWrites } from "./commitBulkWrites.ts";
 import { firestore } from "./firebase.ts";
-import { categoryIdsForMove, orderMoveWriteGroups, planMovedChanges } from "./moveListChanges.ts";
+import {
+  categoryIdsForMove,
+  movedListData,
+  orderMoveWriteGroups,
+  planMovedChanges,
+  resumeTargetListId,
+} from "./moveListChanges.ts";
 
 vi.mock("./firebase.ts", () => ({ firestore: {} }));
 vi.mock("firebase/firestore", async () => (await import("./bulkPackItemsTestSetup.ts")).firestoreMock);
@@ -87,6 +93,24 @@ describe("planMovedChanges", () => {
 
   it("plans nothing for an empty log", () => {
     expect(planMovedChanges([], "list", categoryIdMap)).toEqual([]);
+  });
+});
+
+describe("resuming an interrupted move", () => {
+  it("reuses the recorded destination for the same target space", () => {
+    const listData = { name: "Hemsedal", pendingMove: { spaceId: "target", listId: "list-copy" } };
+    expect(resumeTargetListId(listData, "target")).toBe("list-copy");
+  });
+
+  it("ignores a recorded destination for a different space or malformed data", () => {
+    expect(resumeTargetListId({ pendingMove: { spaceId: "other", listId: "x" } }, "target")).toBeUndefined();
+    expect(resumeTargetListId({ pendingMove: { spaceId: "target" } }, "target")).toBeUndefined();
+    expect(resumeTargetListId({ name: "Hemsedal" }, "target")).toBeUndefined();
+  });
+
+  it("strips the move bookkeeping from the list written to the target", () => {
+    const listData = { name: "Hemsedal", pendingMove: { spaceId: "target", listId: "list-copy" } };
+    expect(movedListData(listData)).toEqual({ name: "Hemsedal" });
   });
 });
 

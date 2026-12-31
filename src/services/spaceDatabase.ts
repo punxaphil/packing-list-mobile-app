@@ -20,7 +20,13 @@ import type { SpaceInvite } from "~/types/SpaceInvite.ts";
 import type { UserProfile } from "~/types/UserProfile.ts";
 import { type BulkWrite, commitBulkWrites } from "./commitBulkWrites.ts";
 import { firestore, getUserId } from "./firebase.ts";
-import { categoryIdsForMove, orderMoveWriteGroups, planMovedChanges } from "./moveListChanges.ts";
+import {
+  categoryIdsForMove,
+  movedListData,
+  orderMoveWriteGroups,
+  planMovedChanges,
+  resumeTargetListId,
+} from "./moveListChanges.ts";
 import { isReadonlyEmail, isReadonlyInSpace, type ReadonlyListOp, readonlyToggleOps } from "./spaceRole.ts";
 
 const SPACES = "spaces";
@@ -257,10 +263,25 @@ export async function moveListToSpace(sourceSpaceId: string, targetSpaceId: stri
       .map((image) => `${image.type}:${image.typeId}`)
   );
 
-  const targetListRef = targetListSnap.exists()
-    ? doc(collection(firestore, SPACES, targetSpaceId, "packingLists"))
-    : targetListDoc;
+  // Resuming an interrupted move reuses its recorded destination, even
+  // though that list now exists in the target space; a fresh move mints a
+  // new id only on a genuine collision.
+  const resumedListId = resumeTargetListId(listData, targetSpaceId);
+  const targetListRef = resumedListId
+    ? doc(firestore, SPACES, targetSpaceId, "packingLists", resumedListId)
+    : targetListSnap.exists()
+      ? doc(collection(firestore, SPACES, targetSpaceId, "packingLists"))
+      : targetListDoc;
   const targetListId = targetListRef.id;
+  if (!resumedListId) {
+    // Record the destination before the first batch commits, so a failed
+    // multi-batch move can be retried into the same target list. The field
+    // disappears with the source list on success and is stripped from the
+    // copy written to the target.
+    await updateDoc(doc(firestore, SPACES, sourceSpaceId, "packingLists", listId), {
+      pendingMove: { spaceId: targetSpaceId, listId: targetListId },
+    });
+  }
 
   // One write group per document pair, chunked by commitBulkWrites into
   // batches of at most 500 writes: a big list with a long change log would
@@ -318,7 +339,7 @@ export async function moveListToSpace(sourceSpaceId: string, targetSpaceId: stri
   });
 
   const groups = orderMoveWriteGroups({
-    targetList: [{ apply: (batch) => batch.set(targetListRef, listData) }],
+    targetList: [{ apply: (batch) => batch.set(targetListRef, movedListData(listData)) }],
     images: imageWrites,
     items: itemWrites,
     changes: changeWrites,
