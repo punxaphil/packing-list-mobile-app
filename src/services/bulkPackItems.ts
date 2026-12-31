@@ -95,6 +95,11 @@ export function createBulkPackItemOperations(spaceId: string, actor?: ChangeActo
       );
       const currentItems = documents.map(itemFromDocument);
       await assertListsExist(spaceId, currentItems);
+      // The destination member may have been deleted while the selection
+      // sheets were open; abort instead of reassigning to a nonexistent
+      // person and losing the source assignments.
+      if (!(await getDoc(doc(firestore, "spaces", spaceId, "members", toMemberId))).exists())
+        throw new Error("Destination member no longer exists");
       const refById = new Map(documents.map((snapshot) => [snapshot.id, snapshot.ref]));
       const writes = planAssignmentMove(currentItems, fromMemberId, toMemberId).map((move) =>
         completeItem(

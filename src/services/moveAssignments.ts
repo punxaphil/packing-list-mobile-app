@@ -37,22 +37,26 @@ export function planAssignmentMove(items: PackItem[], fromMemberId: string, toMe
   const moves: AssignmentMove[] = [];
   for (const rawItem of items) {
     const item = normalizePackItem(rawItem);
-    const from = item.members.find((member) => member.id === fromMemberId);
-    if (!from) continue;
-    const to = item.members.find((member) => member.id === toMemberId);
-    const seen = new Set<string>();
+    // Lists moved between spaces can carry repeated member ids. Merge the
+    // ticked flags of every source/target entry, but leave unrelated
+    // repeated entries exactly as they are.
+    const fromEntries = item.members.filter((member) => member.id === fromMemberId);
+    if (!fromEntries.length) continue;
+    const toEntries = item.members.filter((member) => member.id === toMemberId);
+    const mergedChecked = fromEntries.some((member) => member.checked) || toEntries.some((member) => member.checked);
     const members: MemberPackItem[] = [];
+    let targetPlaced = false;
     for (const member of item.members) {
-      if (seen.has(member.id)) continue;
-      seen.add(member.id);
-      if (member.id === fromMemberId) {
-        if (!to) members.push({ id: toMemberId, checked: from.checked });
-      } else if (member.id === toMemberId) {
-        members.push({ id: toMemberId, checked: member.checked || from.checked });
+      if (member.id === fromMemberId || member.id === toMemberId) {
+        if (!targetPlaced) {
+          members.push({ id: toMemberId, checked: mergedChecked });
+          targetPlaced = true;
+        }
       } else {
         members.push(member);
       }
     }
+    const to = toEntries[0];
     moves.push({
       item,
       members,

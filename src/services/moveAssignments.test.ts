@@ -101,6 +101,34 @@ describe("planAssignmentMove", () => {
     expect(moves.map((move) => move.members)).toEqual([[{ id: "to", checked: true }], [{ id: "to", checked: false }]]);
   });
 
+  it("merges repeated source/target entries but preserves unrelated repeats", () => {
+    const moves = planAssignmentMove(
+      [
+        item("a", [
+          { id: "from", checked: true },
+          { id: "other", checked: true },
+          { id: "other", checked: false },
+        ]),
+        item("b", [
+          { id: "from", checked: false },
+          { id: "from", checked: true },
+          { id: "to", checked: false },
+          { id: "to", checked: false },
+        ]),
+      ],
+      "from",
+      "to"
+    );
+    expect(moves[0].members).toEqual([
+      { id: "to", checked: true },
+      { id: "other", checked: true },
+      { id: "other", checked: false },
+    ]);
+    expect(moves[0].checked).toBe(false);
+    expect(moves[1].members).toEqual([{ id: "to", checked: true }]);
+    expect(moves[1].action).toBe("unassigned");
+  });
+
   it("handles an empty list and moving to the same member", () => {
     expect(planAssignmentMove([], "from", "to")).toEqual([]);
     expect(planAssignmentMove([item("a", [{ id: "from", checked: true }])], "from", "from")).toEqual([]);

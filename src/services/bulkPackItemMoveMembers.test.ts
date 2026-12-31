@@ -48,6 +48,17 @@ describe("batched assignment move between members", () => {
     expect(mocks.writeBatch).not.toHaveBeenCalled();
   });
 
+  it("aborts without writing when the destination member was deleted", async () => {
+    readItems([item]);
+    mocks.getDoc.mockImplementation(async (path: string) => ({
+      exists: () => !path.endsWith("/members/target"),
+    }));
+    await expect(
+      createBulkPackItemOperations("space", actor).movePackItemMembers([item], "member", "target", vi.fn())
+    ).rejects.toThrow("Destination member no longer exists");
+    expect(mocks.writeBatch).not.toHaveBeenCalled();
+  });
+
   it("supports an absent change actor without emitting log writes", async () => {
     readItems([item]);
     await createBulkPackItemOperations("space").movePackItemMembers([item], "member", "target", vi.fn());
