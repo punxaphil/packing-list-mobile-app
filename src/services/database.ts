@@ -10,6 +10,7 @@ import {
   QueryDocumentSnapshot,
   QuerySnapshot,
   query,
+  runTransaction,
   updateDoc,
   WithFieldValue,
   WriteBatch,
@@ -232,8 +233,19 @@ export function createWriteDb(spaceId: string, actor?: ChangeActor, canEdit = tr
       const batch = writeBatch(firestore);
       await deletePackItemsForList(spaceId, id, batch, onlyIfEmpty);
       await deleteImagesForEntity(spaceId, id, ["packingList", "packingLists"], batch);
-      db.deletePackingListBatch(id, batch);
       await batch.commit();
+      // Marker check and list deletion in one transaction, so a move
+      // starting concurrently cannot slip its marker in between and be
+      // stranded by this deletion.
+      await runTransaction(firestore, async (transaction) => {
+        const ref = spaceDoc(spaceId, PACKING_LISTS_KEY, id);
+        const snap = await transaction.get(ref);
+        if (!snap.exists()) return;
+        if (pendingMoveDestination(snap.data()) || incomingMoveSource(snap.data())) {
+          throw new PendingMoveError("Finish the interrupted move of this list before deleting it");
+        }
+        transaction.delete(ref);
+      });
     },
     addMember: async (name: string, rank = 0): Promise<NamedEntity> => {
       await assertUniqueEntityName(spaceId, MEMBERS_KEY, name);

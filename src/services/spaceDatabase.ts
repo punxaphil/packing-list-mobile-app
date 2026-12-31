@@ -10,6 +10,7 @@ import {
   getDocs,
   onSnapshot,
   query,
+  runTransaction,
   setDoc,
   updateDoc,
   where,
@@ -170,6 +171,15 @@ export async function setMemberReadonly(
 }
 
 export async function deleteSpace(spaceId: string) {
+  const listsSnap = await getDocs(collection(firestore, SPACES, spaceId, "packingLists"));
+  const midMove = listsSnap.docs.some(
+    (listDoc) => pendingMoveDestination(listDoc.data()) || incomingMoveSource(listDoc.data())
+  );
+  if (midMove) {
+    // Deleting either end of an interrupted move would strand the other
+    // end's marker with nowhere to resume to.
+    throw new PendingMoveError("Finish the interrupted move in this space before deleting it");
+  }
   await deleteDoc(doc(firestore, SPACES, spaceId));
 }
 
@@ -291,9 +301,6 @@ export async function moveListToSpace(sourceSpaceId: string, targetSpaceId: stri
       : targetListDoc;
   const targetListId = targetListRef.id;
   const sourceListRef = doc(firestore, SPACES, sourceSpaceId, "packingLists", listId);
-  // On resume the destination may have been renamed or annotated since
-  // the interruption; only its marker is refreshed, never its metadata.
-  const resumedTargetExists = resumedListId ? (await getDoc(targetListRef)).exists() : false;
 
   // One write group per document pair, chunked by commitBulkWrites into
   // batches of at most 500 writes: a big list with a long change log would
@@ -350,32 +357,42 @@ export async function moveListToSpace(sourceSpaceId: string, targetSpaceId: stri
     ];
   });
 
-  // Destination list and both move markers commit together: if this
-  // batch fails nothing was recorded, so the list is not trapped by a
-  // pending move that never started.
-  const targetListWrites: BulkWrite[] = [
-    resumedTargetExists
-      ? {
-          apply: (batch) => batch.update(targetListRef, { pendingMoveFrom: { spaceId: sourceSpaceId, listId } }),
-        }
-      : {
-          apply: (batch) =>
-            batch.set(targetListRef, {
-              ...movedListData(listData),
-              pendingMoveFrom: { spaceId: sourceSpaceId, listId },
-            }),
-        },
-    ...(resumedListId
-      ? []
-      : [
-          {
-            apply: (batch: Parameters<BulkWrite["apply"]>[0]) =>
-              batch.update(sourceListRef, { pendingMove: { spaceId: targetSpaceId, listId: targetListId } }),
-          },
-        ]),
-  ];
+  // Destination creation and both move markers commit in one transaction
+  // that re-checks the source marker, so two editors starting moves to
+  // different destinations cannot both proceed: the loser is rejected
+  // before transferring any data. If the transaction fails nothing was
+  // recorded, so the list is not trapped by a move that never started.
+  await runTransaction(firestore, async (transaction) => {
+    const sourceSnap = await transaction.get(sourceListRef);
+    if (!sourceSnap.exists()) throw new Error("Packing list no longer exists");
+    const sourceData = sourceSnap.data();
+    const pending = pendingMoveDestination(sourceData);
+    if (pending && pending.spaceId !== targetSpaceId) {
+      throw new PendingMoveError(
+        "Finish the interrupted move to its original destination before moving this list elsewhere"
+      );
+    }
+    if (incomingMoveSource(sourceData)) {
+      throw new PendingMoveError("Finish the interrupted move into this list before moving it on");
+    }
+    const targetSnap = await transaction.get(targetListRef);
+    if (targetSnap.exists() && resumedListId) {
+      // Resume refreshes only the marker; destination metadata edited
+      // since the interruption is kept.
+      transaction.update(targetListRef, { pendingMoveFrom: { spaceId: sourceSpaceId, listId } });
+    } else {
+      transaction.set(targetListRef, {
+        ...movedListData(sourceData),
+        pendingMoveFrom: { spaceId: sourceSpaceId, listId },
+      });
+    }
+    if (!pending) {
+      transaction.update(sourceListRef, { pendingMove: { spaceId: targetSpaceId, listId: targetListId } });
+    }
+  });
+
   const groups = orderMoveWriteGroups({
-    targetList: targetListWrites,
+    targetList: [],
     images: imageWrites,
     items: itemWrites,
     changes: changeWrites,
@@ -386,14 +403,13 @@ export async function moveListToSpace(sourceSpaceId: string, targetSpaceId: stri
       { apply: (batch) => batch.update(targetListRef, { pendingMoveFrom: deleteField() }) },
     ],
   });
-  // Three phases, so the marker writes never share a batch with the
-  // source-list deletion or the destination creation they bookend.
+  // Data phase, then cleanup: the marker writes never share a batch with
+  // the source-list deletion they bookend.
   const commitGroups = (phase: BulkWrite[][]) =>
     commitBulkWrites(
       phase.map((writes) => ({ writes, completed: 1 })),
       () => undefined
     );
-  await commitGroups([groups[0]]);
   await commitGroups(groups.slice(1, -1));
   await commitGroups([groups[groups.length - 1]]);
 }
