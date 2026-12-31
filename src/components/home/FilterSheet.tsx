@@ -1,11 +1,11 @@
 import i18next from "i18next";
 import { useState } from "react";
-import { SegmentedControl } from "~/components/shared/SegmentedControl";
 import type { NamedEntity } from "~/types/NamedEntity.ts";
 import { DialogShell, DialogSingleAction } from "../shared/DialogShell.tsx";
 import { filterCopy } from "./copy.ts";
 import { CategorySection, MemberSection } from "./FilterComponents.tsx";
-import { defaultFilterTab, FILTER_TABS, type FilterTab, filterTabLabel } from "./filterTabs.ts";
+import { FilterTabs } from "./FilterTabs.tsx";
+import { defaultFilterTab, type FilterTab } from "./filterTabs.ts";
 import { StatusSection } from "./StatusSection.tsx";
 import type { StatusFilter } from "./useFilterDialog.ts";
 import "./filterSheet.css";
@@ -42,10 +42,6 @@ export const FilterSheet = (props: FilterSheetProps) => {
     });
   }
   const tab = tabState.tab;
-  const tabLabels = [
-    filterTabLabel(i18next.t("filterSection.categories"), props.selectedCategories.length),
-    filterTabLabel(i18next.t("filterSection.members"), props.selectedMembers.length),
-  ];
   return (
     <DialogShell
       visible={props.visible}
@@ -66,26 +62,26 @@ export const FilterSheet = (props: FilterSheetProps) => {
       </div>
       <div className="filter-content">
         <StatusSection statusFilter={props.statusFilter} onSetStatus={props.onSetStatus} />
-        <SegmentedControl
-          label={i18next.t("filterSection.tabLabel")}
-          values={tabLabels}
-          valueKeys={FILTER_TABS}
-          selectedIndex={FILTER_TABS.indexOf(tab)}
-          onChange={(index) => setTabState({ visible: props.visible, tab: FILTER_TABS[index] })}
-        />
-        {tab === "categories" ? (
-          <CategorySection
-            categories={props.categories}
-            selectedCategories={props.selectedCategories}
-            onToggle={props.onToggleCategory}
-          />
-        ) : (
-          <MemberSection
-            members={props.members}
-            selectedMembers={props.selectedMembers}
-            onToggle={props.onToggleMember}
-          />
-        )}
+        <FilterTabs
+          tab={tab}
+          selectedCategories={props.selectedCategories.length}
+          selectedMembers={props.selectedMembers.length}
+          onChange={(next) => setTabState({ visible: props.visible, tab: next })}
+        >
+          {tab === "categories" ? (
+            <CategorySection
+              categories={props.categories}
+              selectedCategories={props.selectedCategories}
+              onToggle={props.onToggleCategory}
+            />
+          ) : (
+            <MemberSection
+              members={props.members}
+              selectedMembers={props.selectedMembers}
+              onToggle={props.onToggleMember}
+            />
+          )}
+        </FilterTabs>
       </div>
     </DialogShell>
   );

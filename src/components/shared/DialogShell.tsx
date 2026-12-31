@@ -16,6 +16,7 @@ type DialogShellProps = PropsWithChildren<{
 const theme = {
   "--dialog-surface": homeColors.surface,
   "--dialog-text": homeColors.text,
+  "--dialog-muted": homeColors.muted,
   "--dialog-primary": homeColors.primaryStrong,
   "--dialog-border": homeColors.border,
   "--dialog-danger": homeColors.danger,

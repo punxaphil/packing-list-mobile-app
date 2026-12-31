@@ -5,9 +5,6 @@ import "./segmentedControl.css";
 type SegmentedControlProps = {
   label: string;
   values: string[];
-  // Stable keys when a value's text can change (e.g. a count in the label),
-  // so the button is not remounted and focus is kept.
-  valueKeys?: string[];
   selectedIndex: number;
   onChange: (index: number) => void;
 };
@@ -22,11 +19,11 @@ const theme = {
   "--segment-sm": `${homeSpacing.sm}px`,
 } as CSSProperties;
 
-export const SegmentedControl = ({ label, values, valueKeys, selectedIndex, onChange }: SegmentedControlProps) => (
+export const SegmentedControl = ({ label, values, selectedIndex, onChange }: SegmentedControlProps) => (
   <fieldset className="segmented-control" style={theme} aria-label={label}>
     {values.map((value, index) => (
       <button
-        key={valueKeys?.[index] ?? value}
+        key={value}
         type="button"
         className={`segmented-control-option${index === selectedIndex ? " segmented-control-selected" : ""}`}
         aria-pressed={index === selectedIndex}
