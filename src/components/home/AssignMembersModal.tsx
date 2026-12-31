@@ -23,6 +23,7 @@ const theme = {
   "--assign-text": homeColors.text,
   "--assign-muted": homeColors.muted,
   "--assign-border": homeColors.border,
+  "--assign-primary": homeColors.primaryStrong,
   "--assign-space": `${homeSpacing.md}px`,
   "--assign-gap": `${homeSpacing.sm}px`,
 } as CSSProperties;

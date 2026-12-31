@@ -11,6 +11,11 @@
   overflow: hidden;
 }
 
+/* The dialog itself takes focus on open (see DialogShell); it is a
+   container, not a control, so it must not draw a focus frame. */
+.web-dialog:focus {
+  outline: none;
+}
 .web-dialog::backdrop {
   background: var(--dialog-overlay);
 }
