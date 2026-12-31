@@ -102,4 +102,3 @@ type FilterCopy = {
 };
 
 export const filterCopy = translatedCopy<FilterCopy>("filter");
-

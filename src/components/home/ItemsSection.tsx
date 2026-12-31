@@ -468,4 +468,3 @@ const useListNotes = (list: NamedEntity | null, writeDb: WriteDb, canEdit: boole
 
   return { visible, notes, showNotes, open, close, setNotes: updateNotes, setShowNotes };
 };
-
