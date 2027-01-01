@@ -4,9 +4,11 @@ import { expect, it } from "vitest";
 
 // In multi-column view, items sharing a flex line must render as cards of
 // equal height: a memberless item next to one with member chips stretches
-// to the neighbour's height, with content top-aligned so names line up.
-// Single column must stay untouched, so every rule is scoped to the
-// multi-column class that CategoryItemRow only adds when columnCount > 1.
+// to the neighbour's height. Name and chips stay top-aligned so names line
+// up, while the drag handle, checkbox and menu are centred on the card's
+// full height. Single column must stay untouched, so every rule is scoped
+// to the multi-column class that CategoryItemRow only adds when
+// columnCount > 1.
 const css = readFileSync(path.resolve(process.cwd(), "src/components/home/itemRowDetails.css"), "utf8");
 const row = readFileSync(path.resolve(process.cwd(), "src/components/home/CategoryItemRow.tsx"), "utf8");
 
@@ -26,6 +28,16 @@ it("stretches the card to the shared flex line height", () => {
   const main = ruleBody(".item-row-multi-column .item-row-main");
   expect(main).toMatch(/flex:\s*1/);
   expect(main).toMatch(/align-items:\s*flex-start/);
+});
+
+it("centres drag handle, checkbox and menu on the card height", () => {
+  const controls = ruleBody(
+    ".item-row-multi-column .item-row-main > .item-row-drag,\n.item-row-multi-column .item-row-disabled-handle,\n.item-row-multi-column .item-row-check-target,\n.item-row-multi-column .item-row-menu"
+  );
+  expect(controls).toMatch(/align-self:\s*center/);
+  expect(controls).not.toMatch(/margin-top/);
+  // Name/chips stay top-aligned so names line up between neighbours.
+  expect(ruleBody(".item-row-multi-column .item-row-body")).toMatch(/align-items:\s*flex-start/);
 });
 
 it("keeps the base card rule free of stretching for single column", () => {
