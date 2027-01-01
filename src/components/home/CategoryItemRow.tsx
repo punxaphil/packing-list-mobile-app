@@ -35,7 +35,7 @@ export const CategoryItemRow = memo((props: CategoryItemRowProps) => {
   return (
     <div
       ref={rowRef}
-      className="item-row"
+      className={`item-row${props.columnCount > 1 ? " item-row-multi-column" : ""}`}
       style={{
         width: props.columnCount === 1 ? "100%" : props.columnCount === 2 ? "50%" : "33.333%",
         paddingInline: props.columnCount > 1 ? homeSpacing.xs / 2 : 0,
