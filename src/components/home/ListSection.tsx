@@ -34,6 +34,7 @@ import { homeColors, homeSpacing } from "./theme.ts";
 import { PackingListSummary, SelectionState } from "./types.ts";
 import { DragOffset } from "./useDraggableRow.tsx";
 import { DragSnapshot, useDragState } from "./useDragState.ts";
+import { useShowArchived } from "./useShowArchived.ts";
 import "./listOrdering.css";
 
 type ListSectionProps = {
@@ -84,7 +85,7 @@ export const ListSection = (props: ListSectionProps) => {
   const creation = useCreateListDialog(actions.onAdd, props.lists, !!templateList);
   const drag = useDragState();
   const ordering = useListOrdering(props.lists);
-  const [showArchived, setShowArchived] = useState(false);
+  const { showArchived, toggleShowArchived } = useShowArchived(spaceId);
   const hasArchived = props.lists.some((list) => list.archived);
   const filteredLists = showArchived ? ordering.lists : ordering.lists.filter((list) => !list.archived);
   const colors = useRevisitOrderedColors(filteredLists, buildListColors);
@@ -103,7 +104,7 @@ export const ListSection = (props: ListSectionProps) => {
         bulkEditing={bulkEdit.busy}
         showArchived={showArchived}
         hasArchived={hasArchived}
-        onToggleArchived={() => setShowArchived((v) => !v)}
+        onToggleArchived={toggleShowArchived}
         canEdit={canEdit}
       />
       <ListScroll
