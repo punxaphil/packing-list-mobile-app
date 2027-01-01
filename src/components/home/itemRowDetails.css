@@ -138,12 +138,17 @@
   align-items: flex-start;
   padding-block: 2px;
 }
-.item-row-multi-column .item-row-drag,
+.item-row-multi-column .item-row-main > .item-row-drag,
 .item-row-multi-column .item-row-disabled-handle {
   margin-top: 3px;
 }
 .item-row-multi-column .item-row-body {
+  align-items: flex-start;
   padding-top: 6px;
+}
+.item-row-multi-column .item-row-image,
+.item-row-multi-column .item-row-link {
+  margin-top: -3px;
 }
 .item-row-multi-column .item-row-menu {
   margin-top: 1px;
