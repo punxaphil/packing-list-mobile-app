@@ -123,3 +123,28 @@
   font-size: 20px;
   cursor: pointer;
 }
+/* Multi-column rows share one flex line per row of items. Stretching the
+   card to the line height keeps neighbours equal even when only one of
+   them has member chips (or a wrapping name). Content is top-aligned so
+   the name lines up with the neighbour's name instead of floating in the
+   middle of a stretched card; the offsets below centre the drag handle,
+   checkbox and menu on the name's first line. Single column is untouched. */
+.item-row-multi-column {
+  display: flex;
+}
+.item-row-multi-column .item-row-main {
+  flex: 1;
+  min-width: 0;
+  align-items: flex-start;
+  padding-block: 2px;
+}
+.item-row-multi-column .item-row-drag,
+.item-row-multi-column .item-row-disabled-handle {
+  margin-top: 3px;
+}
+.item-row-multi-column .item-row-body {
+  padding-top: 6px;
+}
+.item-row-multi-column .item-row-menu {
+  margin-top: 1px;
+}
