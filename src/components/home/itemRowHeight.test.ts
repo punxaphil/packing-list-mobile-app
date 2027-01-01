@@ -4,9 +4,12 @@ import { expect, it } from "vitest";
 
 // In multi-column view, items sharing a flex line must render as cards of
 // equal height: a memberless item next to one with member chips stretches
-// to the neighbour's height, with content top-aligned so names line up.
-// Single column must stay untouched, so every rule is scoped to the
-// multi-column class that CategoryItemRow only adds when columnCount > 1.
+// to the neighbour's height. Items with chips keep name and chips
+// top-aligned so names line up between neighbours, while a memberless
+// item's name is centred on the card's full height, as are the drag
+// handle, checkbox and menu either way. Single column must stay untouched,
+// so every rule is scoped to the multi-column class that CategoryItemRow
+// only adds when columnCount > 1.
 const css = readFileSync(path.resolve(process.cwd(), "src/components/home/itemRowDetails.css"), "utf8");
 const row = readFileSync(path.resolve(process.cwd(), "src/components/home/CategoryItemRow.tsx"), "utf8");
 
@@ -26,6 +29,25 @@ it("stretches the card to the shared flex line height", () => {
   const main = ruleBody(".item-row-multi-column .item-row-main");
   expect(main).toMatch(/flex:\s*1/);
   expect(main).toMatch(/align-items:\s*flex-start/);
+});
+
+it("centres drag handle, checkbox and menu on the card height", () => {
+  const controls = ruleBody(
+    ".item-row-multi-column .item-row-main > .item-row-drag,\n.item-row-multi-column .item-row-disabled-handle,\n.item-row-multi-column .item-row-check-target,\n.item-row-multi-column .item-row-menu"
+  );
+  expect(controls).toMatch(/align-self:\s*center/);
+  expect(controls).not.toMatch(/margin-top/);
+});
+
+it("centres only the memberless text block on the card height", () => {
+  // Items with chips: name/chips top-aligned, names line up.
+  const body = ruleBody(".item-row-multi-column .item-row-body");
+  expect(body).not.toMatch(/align-self:\s*center/);
+  expect(body).toMatch(/align-items:\s*flex-start/);
+  // Memberless items: name centred, no top padding offsetting it.
+  const memberless = ruleBody(".item-row-multi-column .item-row-main-no-members .item-row-body");
+  expect(memberless).toMatch(/align-self:\s*center/);
+  expect(memberless).toMatch(/padding-top:\s*0/);
 });
 
 it("keeps the base card rule free of stretching for single column", () => {
